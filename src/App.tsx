@@ -1,27 +1,37 @@
-import { createSignal } from 'solid-js';
-import logo from './logo.svg';
-import './App.css';
+import { RecommendationSection } from "./recommendation/RecommendationSection";
+import { offers } from "./recommendation/offers";
+import { catalogPath } from "./recommendation/paths";
+import "./App.css";
 
 export default function App() {
-  const [count, setCount] = createSignal(0);
-
   return (
-    <header class="header">
-      <img src={logo} class="logo" alt="Solid logo" />
-      <p>
-        Edit <code>src/App.tsx</code> and save to reload.
-      </p>
-      <button class="increment" onClick={() => setCount(count() + 1)}>
-        Clicks: {count()}
-      </button>
-      <a
-        class="link"
-        href="https://v2.solidjs.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Learn Solid
-      </a>
-    </header>
+    <div class="site">
+      <header class="site-chrome">
+        <a class="site-logo" href="/">
+          Shoply
+        </a>
+        <nav class="site-nav" aria-label="メイン">
+          <a href="/domestic">国内旅行</a>
+          <a href="/abroad">海外旅行</a>
+          <a href="/hotels">ホテル</a>
+        </nav>
+        <form class="site-search" role="search" onSubmit={(e) => e.preventDefault()}>
+          <label class="site-search-label" for="site-q">
+            行き先を検索
+          </label>
+          <input
+            id="site-q"
+            type="search"
+            name="q"
+            placeholder="行き先・キーワード"
+            autocomplete="off"
+          />
+        </form>
+      </header>
+
+      <main class="site-main">
+        <RecommendationSection offers={offers} seeAllHref={catalogPath()} />
+      </main>
+    </div>
   );
 }

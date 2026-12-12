@@ -1,60 +1,103 @@
 body {
   margin: 0;
   font-family:
+    "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP",
     system-ui,
-    -apple-system,
     sans-serif;
+  background: #f6f7fb;
+  color: #0f172a;
 }
 
-.header {
-  background-color: #282c34;
+.site {
   min-height: 100vh;
+}
+
+.site-chrome {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-  text-align: center;
+  gap: 24px;
+  padding: 16px 32px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
 }
 
-.logo {
-  animation: logo-spin infinite 20s linear;
-  height: 40vmin;
-  pointer-events: none;
+.site-logo {
+  color: #0f172a;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
 }
 
-.increment {
-  font-size: 1rem;
-  padding: 0.5rem 1.5rem;
-  cursor: pointer;
+.site-nav {
+  display: flex;
+  gap: 16px;
+  flex: 1;
 }
 
-.link {
-  margin-top: 1rem;
-  color: #93c5fd;
+.site-nav a {
+  color: #64748b;
+  font-size: 0.9rem;
   font-weight: 600;
-  text-decoration-color: #38bdf8;
-  text-decoration-thickness: 0.1em;
-  text-underline-offset: 0.2em;
-  transition: color 150ms ease;
+  text-decoration: none;
 }
 
-.link:hover {
-  color: #dbeafe;
+.site-nav a:hover {
+  color: #2563eb;
 }
 
-.link:focus-visible {
-  outline: 3px solid #38bdf8;
-  outline-offset: 4px;
-  border-radius: 0.2rem;
+.site-search {
+  margin-left: auto;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
+.site-search-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.site-search input {
+  width: min(240px, 40vw);
+  padding: 8px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  background: #f8fafc;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.site-search input:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.site-main {
+  padding: 32px 0 48px;
+}
+
+@media (max-width: 720px) {
+  .site-chrome {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    gap: 12px;
   }
-  to {
-    transform: rotate(360deg);
+
+  .site-nav {
+    order: 3;
+    flex-basis: 100%;
+    gap: 12px;
+    overflow-x: auto;
+  }
+
+  .site-search {
+    margin-left: 0;
   }
 }
