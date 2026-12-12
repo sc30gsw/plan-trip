@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "invariant.deterministic_ranking": {
+      "verifier_symbols": {
+        "api::domain::src::spec::b015_rank_by_probability_then_id": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "7b3db71310adaaeda26dece981b0f0aae1010f016b8787e508010261d5f8dc0b",
+          "body_hash": "c8673b6144b57810b7cbae685bf674f292084441b0cb9d4896af345e34eee6b4"
+        },
+        "api::domain::src::spec::b016_rank_rejects_length_mismatch": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "20fafb3330007214aaf9f49d57fed85df6baa1c238184bbda88890fc457b249f",
+          "body_hash": "199e0f4ec21376840f6e70e81413dc67e34fe29afec4a692285250326d0eb5e7"
+        },
+        "api::domain::src::spec::b017_rank_rejects_non_probability": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "bfa80143abbafa086d4d19ed3ffacda79a02bab6285ea0fa98e69798b3798ce8",
+          "body_hash": "0ddbde667ed03769cb0703b049fb685f9bd0c403a9c0dd541ad2931ef5bfbded"
+        }
+      },
+      "labels": {
+        "p002": {
+          "scope_hashes": [
+            "c4d11489bb5ffcb0393dd4c4e7a0b977b0b37f6e9d61773725457c50104c1bc0"
+          ]
+        },
+        "p003": {
+          "scope_hashes": [
+            "c4d11489bb5ffcb0393dd4c4e7a0b977b0b37f6e9d61773725457c50104c1bc0"
+          ]
+        }
+      }
+    },
+    "invariant.no_lost_update": {
+      "verifier_files": {
+        "spec/tla/OptimisticLock.tla": {
+          "content_hash": "d90e56e7172bc40d19c1eb86c7b013a5201da046ecbc25423070bcebeaf18362"
+        }
+      },
+      "verifier_symbols": {
+        "api::domain::src::spec::b012_stale_update_conflicts": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "3c4c1b3c4674d2669ff0dbb755482acc857821c4e9e2b3efce37b81d37047d7b",
+          "body_hash": "80273656528a07ae9f8ca0dd11fe3ed9a916fc768c8c65b320fa69fd09bb5d4a"
+        }
+      },
+      "labels": {
+        "p001": {
+          "scope_hashes": [
+            "c4d11489bb5ffcb0393dd4c4e7a0b977b0b37f6e9d61773725457c50104c1bc0"
+          ]
+        }
+      }
+    },
+    "invariant.role_permissions": {
+      "verifier_symbols": {
+        "api::domain::src::spec::b001_owner_can_do_everything": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "cf84d50128e3a5cc16601b09504f7bdca3329eedae8074aa812be003557dbf7f",
+          "body_hash": "0b739e4916f8dc5280c5d420808ef5376dd8c348045401c2bb5fa7745bb4e5bb"
+        },
+        "api::domain::src::spec::b002_editor_edits_plan_only": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "141677a5b83ce649cfc971252f247002ca710fded2b9859d40d060f6690b2f70",
+          "body_hash": "9e724f1dedca7c8022431643fc6e2548cc6052debb0c8f2dad9b87843af49958"
+        },
+        "api::domain::src::spec::b003_viewer_views_only": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "862763010da6ced3021a5ec94fa1899beba867b08626f442afcd86cc02608822",
+          "body_hash": "a86c0e11cdde6b2f3c425aae4346581fad0bcb872de4a105f18d273d4d0ff4ad"
+        }
+      }
+    },
+    "invariant.trip_has_owner": {
+      "verifier_symbols": {
+        "api::domain::src::spec::b005_last_owner_is_kept": {
+          "file": "api/domain/src/spec.rs",
+          "signature_hash": "0d7ab9e4d10a518cf6310ad7bec1e143736d8a211fa2f10ece7589cfb87eb896",
+          "body_hash": "8a453e17c5fdda659b28358139b609753c03b845c45b32f0d31c22f63b110711"
+        }
+      }
+    },
+    "component.domain": {
+      "signatures": {
+        "api::domain::src::lib::Members::remove": {
+          "file": "api/domain/src/lib.rs",
+          "signature_hash": "a5d96bb5c8b6e4670d86040dede5cdf94a51f70ec540d168e8c1d6fd9449275c"
+        },
+        "api::domain::src::lib::Members::set_role": {
+          "file": "api/domain/src/lib.rs",
+          "signature_hash": "085039f18679bc0ed6158033049173c2faa2319b04d7145bb12d0e8771fbffb9"
+        },
+        "api::domain::src::lib::Versioned::update": {
+          "file": "api/domain/src/lib.rs",
+          "signature_hash": "5c6483a209a804171dc95c5348a29ea28055f0531cbd01bccf238dd30e7a8938"
+        },
+        "api::domain::src::lib::allows": {
+          "file": "api/domain/src/lib.rs",
+          "signature_hash": "4ba5ea803b8ea230ab199b1d4eb511592c1b2e8eb3546c74d2bf92cd1f9dbf1f"
+        },
+        "api::domain::src::lib::rank": {
+          "file": "api/domain/src/lib.rs",
+          "signature_hash": "730b79643eaea8ed583d33d61159b3b12f24bc30a006e9845dd6fa7313d982ff"
+        }
+      }
+    }
+  }
+}

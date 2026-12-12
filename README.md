@@ -1,54 +1,70 @@
-## Solid `bare` template
+# plan-trip
 
-The smallest useful Solid 2.0 app: `solid-js` + `@solidjs/web`, no router, no server dependencies.
+旅行計画アプリ。旅行の計画と、行き先・スポットの推薦を扱う。
 
-**Deployment contract:** `vite build` emits a purely static site — deploy `dist/client` to any static host. No server, no `start` script: Node hosts that run `npm start` after building (Firebase App Hosting, most buildpacks) need either the platform's static product or the SSR flip — see `basic`'s README. The client ships only Solid and your component.
+## 用語
 
-## How it works
+このリポジトリでは、次の用語を次の意味でだけ使う。
 
-There is no `index.html` and no mount file. `@solidjs/vite-plugin`'s turnkey mode (`start: true` in `vite.config.ts`) generates the entries around two conventions:
+| 用語 | 意味 | 使う道具 |
+| --- | --- | --- |
+| 振る舞い | 前提、操作、観測できる結果の3つで決まる、利用者から見えるふるまい。`B-001` のような ID を持つ。 | なし |
+| 実行可能仕様 | 合否を返すテストとして書いた振る舞い。仕様書はこれの集まりを指す。 | `e2e`、`cargo test`、`vp test` |
+| オラクル | テストの合否を決める仕組み。CI ではモデルを呼ばず、毎回同じ結果を返す。 | locator の assertion、`e2e run --strict-cache` |
+| プロパティ | 入力の全範囲で成り立つべき性質。ランダム生成した入力で確かめる。 | [proptest](https://github.com/proptest-rs/proptest) |
+| 不変条件 | すべての到達可能な状態で成り立つべき性質。モデル検査で確かめる。 | [TLA+ / TLC](https://github.com/tlaplus/tlaplus)、[Kani](https://github.com/model-checking/kani) |
+| 変異テスト | コードにわざとバグを入れ、テストが落ちるかを確かめる。落ちない検査は検査として数えない。 | [cargo-mutants](https://github.com/sourcefrog/cargo-mutants) |
+| 試作 | 実験で決まる選択を決めるための使い捨てコード。型、シグネチャ、モジュール境界を書く。 | pstack `/architect` |
+| 適合 | 仕様書とコードが一致していること。読んで判断せず、実行して判断する。 | 実行可能仕様、`ael check` |
+| 決定記録 | 決定、理由、採らなかった案を残す記録。AEL の `Decision` で書く。 | [ADR](https://github.com/joelparkerhenderson/architecture-decision-record)、AEL |
+| 境界検査 | モジュール間の禁止された依存を機械的に検出する検査。 | AEL の `forbids`、`ael check` |
 
-- **`src/App.tsx`** — the app. A plain default-exported component; everything you build lives under it.
-- **`src/Document.tsx`** — the document shell, the new `index.html`. It renders the full `<html>` and is where head tags go (title, meta, favicon). It is compiled only into the prerendered static shell and adds **zero client-side JS**. Delete it to fall back to the plugin's built-in shell.
+## 開発プロセス
 
-`vite build` prerenders the shell into `dist/client/index.html` and emits the client assets alongside it.
+### 方針
 
-## Usage
+- BDD で行うので、振る舞いを定義する（検証可能・決定論的な仕様を作る）。
+- pstack `/architect` でプロトタイプ → 仕様書 → AEL（コードを正として照合し、確実に正しい仕様書から AEL を作る）。
 
-Those templates dependencies are maintained via [pnpm](https://pnpm.io) via `pnpm up -Lri`.
+### 振る舞いを BDD で定義する
 
-This is the reason you see a `pnpm-lock.yaml`. That being said, any package manager will work. This file can be safely be removed once you clone a template.
+1. 実装の前に、振る舞いを定義する。
+2. 振る舞いは実行可能仕様として書く。順序や並行性が問題になる振る舞いは、不変条件として形式検証する。
+3. 各実行可能仕様は、変異を入れたコードで落ちることを確かめる。
+4. CI のオラクルはモデルを呼ばない。同じコミットでは、毎回同じ合否を返す。
+
+Gherkin の `.feature` ファイルは使わない。仕様とテストの間に変換層が入り、ずれる場所が増えるため。
+
+### 試作から仕様書、仕様書から AEL を作る
+
+コードを正とする。仕様書は試作コードに対して実行して照合し、通ったものだけを AEL に変換する。
+
+| 段階 | 入力 | 出力 | 次に進む条件 |
+| --- | --- | --- | --- |
+| 1. 試作（pstack `/architect`） | 決まった選択 | 型、シグネチャ、モジュール境界を書いた試作コード | コンパイルが通る。テストが通る。変異を入れるとテストが落ちる。 |
+| 2. 仕様書 | 試作コード | 振る舞いの実行可能仕様と、形式検証のモデル | すべての仕様が試作コードに対して通る。各仕様が変異で落ちる。 |
+| 3. AEL | 仕様書 | `.ael/` | `ael check` が終了コード 0 を返す。各 `Decision` が、それを確かめる仕様に紐づいている。 |
+
+仕様書とコードが食い違ったら、仕様書を試作コードに合わせて直す。試作コード自体の誤りが疑われる場合は、試作を直して段階1からやり直す。
+
+## 仕様と検証の置き場所
+
+| 対象 | 場所 |
+| --- | --- |
+| 仕様書（生成物） | [`docs/spec.md`](docs/spec.md)。`scripts/gen-spec.sh` で生成する。 |
+| 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs) |
+| 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
+| AEL | [`.ael/system.k`](.ael/system.k) |
+| CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
+
+## フロントエンド（Solid 2）
+
+ルートの Vite + Solid 2.0 SPA が、旅行候補の「あなたへのおすすめ」カルーセルを出す。
 
 ```bash
-$ npm install # or pnpm install or yarn install
+npm install
+npm run dev    # http://localhost:3000
+npm run build  # dist/client に静的出力
 ```
 
-### Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm run dev`
-
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.<br>
-
-### `npm run build`
-
-Builds the static production site to `dist/client`.
-
-### `npm run serve`
-
-Serves the production build locally.
-
-## The `ssr` flip
-
-Streaming SSR is one boolean: add `ssr: true` next to `start: true` in `vite.config.ts`. `src/App.tsx` and `src/Document.tsx` carry over unchanged: `<HydrationScript />` is already in place in the Document (in client mode it is stripped from the static shell). The build then emits a request handler to `dist/server` instead of a purely static site; to run it on Node, use `start: { nodeServer: true }` so the build also emits a ready-to-run `dist/server/node.js` (`fullstack`'s README covers deployment).
-
-## Growing out of `bare`
-
-- **A router, file-system routes, per-page titles, and testing** come with the `basic` template — same structure, more floors.
-- **A server** (data loading, mutations, sessions, API routes) is the `fullstack` template.
+`src/App.tsx` がアプリ本体。`src/Document.tsx` が HTML シェル。推薦 UI は `src/recommendation/`。
