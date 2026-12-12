@@ -7,11 +7,12 @@ use crate::domain::{AreaSummary, Spot, TagSummary};
 /// 1 リクエストで扱う候補の上限。
 pub const MAX_CANDIDATES: i64 = 50;
 
-/// エリアと予算で候補スポットを絞り込む。
+/// エリアと予算で候補スポットを絞り込む。`exclude` の ID は候補に入れない。
 pub async fn find_candidates(
     pool: &PgPool,
     area: &str,
     budget: Option<i16>,
+    exclude: &[Uuid],
 ) -> sqlx::Result<Vec<Spot>> {
     sqlx::query_as::<_, Spot>(
         r#"
@@ -19,6 +20,7 @@ pub async fn find_candidates(
         FROM spots
         WHERE area = $1
           AND ($2::SMALLINT IS NULL OR price_level <= $2)
+          AND id <> ALL($4)
         ORDER BY name
         LIMIT $3
         "#,
@@ -26,6 +28,7 @@ pub async fn find_candidates(
     .bind(area)
     .bind(budget)
     .bind(MAX_CANDIDATES)
+    .bind(exclude)
     .fetch_all(pool)
     .await
 }
@@ -68,5 +71,15 @@ pub async fn find_spot(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Spot>> {
     )
     .bind(id)
     .fetch_optional(pool)
+    .await
+}
+
+/// ID のスポットをまとめて取得する。順番は保証しない。
+pub async fn find_spots(pool: &PgPool, ids: &[Uuid]) -> sqlx::Result<Vec<Spot>> {
+    sqlx::query_as::<_, Spot>(
+        "SELECT id, name, area, category, tags, description, price_level FROM spots WHERE id = ANY($1)",
+    )
+    .bind(ids)
+    .fetch_all(pool)
     .await
 }

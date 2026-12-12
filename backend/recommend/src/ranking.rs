@@ -92,6 +92,7 @@ mod tests {
             interests: interests.iter().map(|t| t.to_string()).collect(),
             budget: None,
             limit,
+            exclude_spot_ids: vec![],
         }
     }
 

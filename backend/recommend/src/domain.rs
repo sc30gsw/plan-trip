@@ -32,10 +32,15 @@ pub struct Preferences {
     /// 返す件数 (1〜20)。省略時は 5。
     #[schema(minimum = 1, maximum = 20)]
     pub limit: Option<usize>,
+    /// おすすめから外すスポット ID（旅程に入っているスポットなど）。最大 100 件。
+    #[serde(default)]
+    pub exclude_spot_ids: Vec<Uuid>,
 }
 
 pub const DEFAULT_LIMIT: usize = 5;
 pub const MAX_LIMIT: usize = 20;
+/// `exclude_spot_ids` と `GET /api/spots?ids=` で受け付ける ID の最大数。
+pub const MAX_IDS: usize = 100;
 
 impl Preferences {
     pub fn validate(&self) -> Result<(), String> {
@@ -51,6 +56,9 @@ impl Preferences {
             && !(1..=MAX_LIMIT).contains(&l)
         {
             return Err(format!("limit must be between 1 and {MAX_LIMIT}"));
+        }
+        if self.exclude_spot_ids.len() > MAX_IDS {
+            return Err(format!("exclude_spot_ids must have at most {MAX_IDS} ids"));
         }
         Ok(())
     }
@@ -91,4 +99,13 @@ pub struct TagSummary {
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct ErrorBody {
     pub error: String,
+}
+
+/// `GET /api/spots?ids=` のレスポンス。
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct SpotsResponse {
+    /// 見つかったスポット。リクエストの ids の順（重複は 1 件にまとめる）。
+    pub spots: Vec<Spot>,
+    /// 見つからなかった ID（削除されたスポットなど）。
+    pub missing_ids: Vec<Uuid>,
 }

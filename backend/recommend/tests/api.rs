@@ -175,3 +175,74 @@ async fn serves_openapi_with_all_endpoints(db: PgPool) {
         assert!(paths.contains_key(p), "missing {p}");
     }
 }
+
+#[sqlx::test]
+async fn excludes_spots_already_in_plan(db: PgPool) {
+    // 伏見稲荷大社と清水寺は旅程に入っている前提
+    let (status, body) = post(
+        db,
+        json!({
+            "area": "京都",
+            "interests": ["temple", "photo"],
+            "exclude_spot_ids": [
+                "00000000-0000-0000-0000-000000000001",
+                "00000000-0000-0000-0000-000000000005"
+            ]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let n = names(&body);
+    assert_eq!(n.len(), 3, "京都 5 件から 2 件除外: {n:?}");
+    assert!(!n.contains(&"伏見稲荷大社".to_string()));
+    assert!(!n.contains(&"清水寺".to_string()));
+    assert_eq!(n[0], "嵐山竹林の小径");
+}
+
+#[sqlx::test]
+async fn rejects_invalid_exclude_ids(db: PgPool) {
+    let (status, _) = post(
+        db.clone(),
+        json!({ "area": "京都", "exclude_spot_ids": ["nope"] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+
+    let many: Vec<_> = (0..101u128)
+        .map(|n| uuid::Uuid::from_u128(n).to_string())
+        .collect();
+    let (status, _) = post(db, json!({ "area": "京都", "exclude_spot_ids": many })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[sqlx::test]
+async fn gets_spots_in_requested_order_with_missing_ids(db: PgPool) {
+    let (status, body) = get(
+        db,
+        "/api/spots?ids=00000000-0000-0000-0000-000000000005,\
+         00000000-0000-0000-0000-0000000000ff,\
+         00000000-0000-0000-0000-000000000001",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let spot_names: Vec<_> = body["spots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(spot_names, ["清水寺", "伏見稲荷大社"]);
+    assert_eq!(
+        body["missing_ids"],
+        json!(["00000000-0000-0000-0000-0000000000ff"])
+    );
+}
+
+#[sqlx::test]
+async fn get_spots_requires_valid_ids(db: PgPool) {
+    for uri in ["/api/spots", "/api/spots?ids=", "/api/spots?ids=nope"] {
+        let (status, body) = get(db.clone(), uri).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{uri}");
+        assert!(body["error"].is_string());
+    }
+}
