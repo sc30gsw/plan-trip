@@ -27,13 +27,7 @@ async fn recommend(
     prefs.validate().map_err(AppError::BadRequest)?;
 
     let candidates = repo::find_candidates(&state.db, prefs.area.trim(), prefs.budget).await?;
-    let judged = state.judge.judge(&prefs, &candidates).await?;
-    let recommendations = rank(
-        candidates,
-        &judged.judgments,
-        judged.judged_by,
-        prefs.limit(),
-    );
+    let recommendations = rank(&prefs, candidates);
 
     Ok(Json(RecommendationsResponse { recommendations }))
 }

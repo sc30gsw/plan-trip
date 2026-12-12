@@ -1,6 +1,6 @@
 # recommend — 旅行スポットのレコメンド API
 
-Rust / Axum / SQLx (PostgreSQL)。判断は TypeSafe AI の **Jev** に任せ、未設定・障害時はルールベースに自動で切り替える。
+Rust / Axum / SQLx (PostgreSQL)。興味タグとの一致率でスポットをおすすめ順に並べる。
 
 ## 起動
 
@@ -33,10 +33,10 @@ cargo run        # 起動時にマイグレーション（スキーマ＋シー�
 { "recommendations": [
   { "spot": { "id": "…", "name": "伏見稲荷大社", "area": "京都", "category": "temple",
               "tags": ["temple","history","photo","hiking"], "description": "…", "price_level": 1 },
-    "score": 1.0, "confidence": 1.0, "judged_by": "rule" } ] }
+    "score": 1.0 } ] }
 ```
 
-並び順は `score` 降順 → `confidence` 降順 → 名前。入力エラーは `400 {"error": "..."}`。
+`score` は興味タグのうち spot に一致した割合 (0.0〜1.0、興味なしなら 0.5)。並び順は `score` 降順 → 名前。入力エラーは `400 {"error": "..."}`。
 
 ### `GET /health` → `ok`
 
@@ -46,17 +46,10 @@ cargo run        # 起動時にマイグレーション（スキーマ＋シー�
 src/
   domain.rs      データの形（API 契約）
   repo.rs        候補の絞り込み（エリア・予算、最大 50 件）
-  judge/         判定器: Judge trait / RuleJudge / JevJudge / FallbackJudge
-  ranking.rs     判断結果の並べ替え（純粋関数）
+  ranking.rs     スコア計算と並べ替え（純粋関数）
   routes.rs      Axum ルーティング
 migrations/      スキーマとシード（シードは外部 API 導入時に削除予定）
 ```
-
-## Jev について
-
-`src/judge/jev.rs` の `wire` モジュールに通信形式を閉じ込めている。
-エンドポイント `POST {JEV_BASE_URL}/v1/systemone`・`model`/`state`/`questions`・小文字の question type までは確認済みだが、
-**レスポンス形式と認証ヘッダは公式ドキュメント未確認の仮置き**。API キー取得後に docs.typesafe.ai と照合して直すこと。
 
 ## テスト
 

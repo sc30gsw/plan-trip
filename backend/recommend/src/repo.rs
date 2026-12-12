@@ -2,7 +2,7 @@ use sqlx::PgPool;
 
 use crate::domain::Spot;
 
-/// 判定器に渡す候補の上限（Jev 呼び出しのコストを抑える）。
+/// 1 リクエストで扱う候補の上限。
 pub const MAX_CANDIDATES: i64 = 50;
 
 /// エリアと予算で候補スポットを絞り込む。

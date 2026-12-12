@@ -54,24 +54,12 @@ impl Preferences {
     }
 }
 
-/// 判定器 (Jev またはルール) が 1 スポットに下した判断。
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Judgment {
-    pub spot_id: Uuid,
-    /// おすすめ度 0.0〜1.0
-    pub score: f32,
-    /// 判断の確信度 0.0〜1.0
-    pub confidence: f32,
-}
-
 /// レスポンスの 1 件。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Recommendation {
     pub spot: Spot,
+    /// おすすめ度 0.0〜1.0（興味タグとの一致率）
     pub score: f32,
-    pub confidence: f32,
-    /// どの判定器が判断したか ("jev" / "rule")
-    pub judged_by: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
