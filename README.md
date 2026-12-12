@@ -46,3 +46,13 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 3. AEL | 仕様書 | `.ael/` | `ael check` が終了コード 0 を返す。各 `Decision` が、それを確かめる仕様に紐づいている。 |
 
 仕様書とコードが食い違ったら、仕様書を試作コードに合わせて直す。試作コード自体の誤りが疑われる場合は、試作を直して段階1からやり直す。
+
+## 仕様と検証の置き場所
+
+| 対象 | 場所 |
+| --- | --- |
+| 仕様書（生成物） | [`docs/spec.md`](docs/spec.md)。`scripts/gen-spec.sh` で生成する。 |
+| 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs) |
+| 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
+| AEL | [`.ael/system.k`](.ael/system.k) |
+| CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
