@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
@@ -24,6 +24,61 @@ pub struct CreateTripBody {
 pub struct TripWithActivities {
     pub trip: Trip,
     pub activities_by_date: HashMap<String, Vec<TripActivity>>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ListTripsQuery {
+    pub owner_id: Option<String>,
+    pub member_id: Option<String>,
+}
+
+pub async fn list_trips(
+    State(state): State<AppState>,
+    Query(query): Query<ListTripsQuery>,
+) -> Result<Json<Vec<Trip>>, AppError> {
+    let mut rows = if let Some(owner_id) = query.owner_id {
+        state
+            .conn
+            .query(
+                "SELECT id, name, owner_id, start_date, end_date, created_at
+                 FROM trips WHERE owner_id = ?1 ORDER BY start_date",
+                libsql::params![owner_id],
+            )
+            .await?
+    } else if let Some(member_id) = query.member_id {
+        state
+            .conn
+            .query(
+                "SELECT t.id, t.name, t.owner_id, t.start_date, t.end_date, t.created_at
+                 FROM trips t
+                 JOIN trip_members m ON m.trip_id = t.id
+                 WHERE m.user_id = ?1 ORDER BY t.start_date",
+                libsql::params![member_id],
+            )
+            .await?
+    } else {
+        state
+            .conn
+            .query(
+                "SELECT id, name, owner_id, start_date, end_date, created_at FROM trips ORDER BY start_date",
+                libsql::params![],
+            )
+            .await?
+    };
+
+    let mut trips = Vec::new();
+    while let Some(row) = rows.next().await? {
+        trips.push(Trip {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            owner_id: row.get(2)?,
+            start_date: row.get(3)?,
+            end_date: row.get(4)?,
+            created_at: row.get(5)?,
+        });
+    }
+
+    Ok(Json(trips))
 }
 
 pub async fn create_trip(

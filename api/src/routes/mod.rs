@@ -12,7 +12,7 @@ use crate::state::AppState;
 pub fn router() -> Router<AppState> {
     Router::new()
         // Trips
-        .route("/trips", post(trips::create_trip))
+        .route("/trips", get(trips::list_trips).post(trips::create_trip))
         .route("/trips/:id", get(trips::get_trip))
         // Activities
         .route(
