@@ -3,6 +3,7 @@ import {
   Show,
   createMemo,
   createSignal,
+  createUniqueId,
   onSettled,
   type JSX,
 } from "solid-js";
@@ -27,19 +28,16 @@ const yenFormat = new Intl.NumberFormat("ja-JP", {
 
 type PageSize = 1 | 2 | 4;
 
-function pageSizeForWidth(width: number): PageSize {
-  if (width >= 1100) return 4;
-  if (width >= 720) return 2;
-  return 1;
-}
+const PAGE_MEDIA = {
+  wide: "(min-width: 1100px)",
+  mid: "(min-width: 720px)",
+} as const;
 
 function pageSizeFromMatchMedia(): PageSize {
-  if (window.matchMedia("(min-width: 1100px)").matches) return 4;
-  if (window.matchMedia("(min-width: 720px)").matches) return 2;
+  if (window.matchMedia(PAGE_MEDIA.wide).matches) return 4;
+  if (window.matchMedia(PAGE_MEDIA.mid).matches) return 2;
   return 1;
 }
-
-let headingSeq = 0;
 
 export function RecommendationSection(props: {
   offers: readonly TravelOffer[];
@@ -47,22 +45,19 @@ export function RecommendationSection(props: {
   subtitle?: string;
   seeAllHref?: string;
 }): JSX.Element {
-  const headingId = `rec-heading-${++headingSeq}`;
+  const headingId = createUniqueId();
 
-  const [pageSize, setPageSize] = createSignal<PageSize>(
-    pageSizeForWidth(window.innerWidth),
-  );
+  const [pageSize, setPageSize] = createSignal<PageSize>(pageSizeFromMatchMedia());
   const [pageIndex, setPageIndex] = createSignal(0);
   const [pinned, setPinned] = createSignal<ReadonlySet<OfferId>>(new Set());
 
   onSettled(() => {
-    const wide = window.matchMedia("(min-width: 1100px)");
-    const mid = window.matchMedia("(min-width: 720px)");
+    const wide = window.matchMedia(PAGE_MEDIA.wide);
+    const mid = window.matchMedia(PAGE_MEDIA.mid);
     const sync = () => {
       const next = pageSizeFromMatchMedia();
       if (next !== pageSize()) setPageSize(next);
     };
-    sync();
     wide.addEventListener("change", sync);
     mid.addEventListener("change", sync);
     return () => {
@@ -169,7 +164,7 @@ export function RecommendationSection(props: {
       <Show when={pageCount() > 1}>
         <div
           class="rec-dots"
-          role="tablist"
+          role="group"
           aria-label="ページ"
           onKeyDown={onDotsKeyDown}
         >
@@ -178,8 +173,7 @@ export function RecommendationSection(props: {
               <button
                 type="button"
                 class="rec-dot"
-                role="tab"
-                aria-selected={page === safeIndex() ? "true" : "false"}
+                aria-current={page === safeIndex() ? "true" : undefined}
                 aria-label={`${page + 1}ページ目`}
                 onClick={() => goTo(page)}
               />

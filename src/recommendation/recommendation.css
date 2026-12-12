@@ -112,7 +112,7 @@
     background-color 150ms ease;
 }
 
-.rec-dot[aria-selected="true"]::before {
+.rec-dot[aria-current="true"]::before {
   width: 24px;
   background: var(--rec-accent);
 }

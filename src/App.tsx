@@ -15,18 +15,6 @@ export default function App() {
           <a href="/abroad">海外旅行</a>
           <a href="/hotels">ホテル</a>
         </nav>
-        <form class="site-search" role="search" onSubmit={(e) => e.preventDefault()}>
-          <label class="site-search-label" for="site-q">
-            行き先を検索
-          </label>
-          <input
-            id="site-q"
-            type="search"
-            name="q"
-            placeholder="行き先・キーワード"
-            autocomplete="off"
-          />
-        </form>
       </header>
 
       <main class="site-main">
