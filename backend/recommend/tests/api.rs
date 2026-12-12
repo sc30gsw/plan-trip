@@ -170,6 +170,7 @@ async fn serves_openapi_with_all_endpoints(db: PgPool) {
         "/api/recommendations",
         "/api/areas",
         "/api/tags",
+        "/api/spots",
         "/api/spots/{id}",
     ] {
         assert!(paths.contains_key(p), "missing {p}");
@@ -197,6 +198,81 @@ async fn excludes_spots_already_in_plan(db: PgPool) {
     assert!(!n.contains(&"伏見稲荷大社".to_string()));
     assert!(!n.contains(&"清水寺".to_string()));
     assert_eq!(n[0], "嵐山竹林の小径");
+}
+
+#[sqlx::test]
+async fn ignores_unknown_exclude_ids(db: PgPool) {
+    // 存在しない ID と、別エリア（東京の浅草寺）の ID
+    let (status, body) = post(
+        db,
+        json!({
+            "area": "京都",
+            "exclude_spot_ids": [
+                "00000000-0000-0000-0000-0000000000ff",
+                "00000000-0000-0000-0000-000000000006"
+            ]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(names(&body).len(), 5);
+}
+
+#[sqlx::test]
+async fn rejects_unknown_fields(db: PgPool) {
+    // exclude_spot_ids の綴り間違い。黙って無視すると除外が効かない
+    let (status, body) = post(
+        db,
+        json!({
+            "area": "京都",
+            "exclude_spot_id": ["00000000-0000-0000-0000-000000000001"]
+        }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body["error"].is_string(), "{body}");
+}
+
+#[sqlx::test]
+async fn finds_best_match_in_large_area(db: PgPool) {
+    // 一致しないスポット 60 件（名前は "A…" で先に並ぶ）と、一致するスポット 1 件（"Z…"）
+    for n in 0..60 {
+        sqlx::query(
+            "INSERT INTO spots (id, name, area, category, tags, price_level) \
+             VALUES ($1, $2, '大阪', 'food', '{food}', 1)",
+        )
+        .bind(uuid::Uuid::new_v4())
+        .bind(format!("A{n:02}"))
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO spots (id, name, area, category, tags, price_level) \
+         VALUES ($1, 'Z城', '大阪', 'castle', '{castle,history}', 1)",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let (status, body) = post(
+        db.clone(),
+        json!({ "area": "大阪", "interests": ["castle"] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(names(&body)[0], "Z城");
+
+    // 1 カテゴリから limit 件まで選べる（候補をカテゴリごとに limit 件残している）
+    let (status, body) = post(
+        db,
+        json!({ "area": "大阪", "interests": ["food"], "limit": 20 }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let expected: Vec<_> = (0..20).map(|n| format!("A{n:02}")).collect();
+    assert_eq!(names(&body), expected);
 }
 
 #[sqlx::test]

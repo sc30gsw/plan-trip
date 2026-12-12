@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 3ff25bc26d2fa9dcd660e533ec99561490e6ebcd1072a5fd8cdf315ca8548326 # shrinks to prefs = Preferences { area: "京都", interests: ["c"], budget: None, limit: Some(10), exclude_spot_ids: [] }, all = [Spot { id: 00000000-0000-0000-0000-000000000000, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000001, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000002, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000003, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000004, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000005, name: "n0", area: "京都", category: "c", tags: [], description: "", price_level: 1 }, Spot { id: 00000000-0000-0000-0000-000000000006, name: "n0", area: "京都", category: "a", tags: [], description: "", price_level: 1 }]

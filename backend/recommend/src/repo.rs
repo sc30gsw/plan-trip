@@ -4,31 +4,46 @@ use uuid::Uuid;
 
 use crate::domain::{AreaSummary, Spot, TagSummary};
 
-/// 1 リクエストで扱う候補の上限。
-pub const MAX_CANDIDATES: i64 = 50;
-
 /// エリアと予算で候補スポットを絞り込む。`exclude` の ID は候補に入れない。
+///
+/// 返すのは、カテゴリごとに「一致した興味の数が多い順→名前順」で上位 `limit` 件だけ。
+/// `ranking::rank` では同じカテゴリのスポットはどれも同じだけ減点されるので、
+/// 1 つのカテゴリからはこの順に最大 `limit` 件しか選ばれない。そのため全件を並べたのと同じ結果になる（B-105）。
+/// 名前は `COLLATE "C"`（バイト順）で比べ、Rust の `String::cmp` と揃える。
 pub async fn find_candidates(
     pool: &PgPool,
     area: &str,
     budget: Option<i16>,
     exclude: &[Uuid],
+    interests: &[String],
+    limit: usize,
 ) -> sqlx::Result<Vec<Spot>> {
     sqlx::query_as::<_, Spot>(
         r#"
         SELECT id, name, area, category, tags, description, price_level
-        FROM spots
-        WHERE area = $1
-          AND ($2::SMALLINT IS NULL OR price_level <= $2)
-          AND id <> ALL($4)
-        ORDER BY name
-        LIMIT $3
+        FROM (
+            SELECT s.*,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY s.category
+                       ORDER BY (
+                           SELECT count(*) FROM unnest($4::TEXT[]) AS i
+                           WHERE i = s.category OR i = ANY(s.tags)
+                       ) DESC, s.name COLLATE "C", s.id
+                   ) AS rn
+            FROM spots s
+            WHERE s.area = $1
+              AND ($2::SMALLINT IS NULL OR s.price_level <= $2)
+              AND s.id <> ALL($3)
+        ) ranked
+        WHERE rn <= $5
+        ORDER BY name COLLATE "C", id
         "#,
     )
     .bind(area)
     .bind(budget)
-    .bind(MAX_CANDIDATES)
     .bind(exclude)
+    .bind(interests)
+    .bind(i64::try_from(limit).unwrap_or(i64::MAX))
     .fetch_all(pool)
     .await
 }

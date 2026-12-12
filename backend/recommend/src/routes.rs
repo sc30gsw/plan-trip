@@ -77,6 +77,8 @@ async fn recommend(
         prefs.area.trim(),
         prefs.budget,
         &prefs.exclude_spot_ids,
+        &prefs.interests,
+        prefs.limit(),
     )
     .await?;
     let recommendations = rank(&prefs, candidates);

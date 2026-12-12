@@ -18,7 +18,9 @@ pub struct Spot {
 }
 
 /// 旅行者の希望。`POST /api/recommendations` のリクエストボディ。
+/// 知らないフィールドは 400 にする（綴り間違いで除外が黙って効かないのを防ぐ。B-104）。
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Preferences {
     #[schema(example = "京都")]
     pub area: String,
@@ -108,4 +110,25 @@ pub struct SpotsResponse {
     pub spots: Vec<Spot>,
     /// 見つからなかった ID（削除されたスポットなど）。
     pub missing_ids: Vec<Uuid>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn prefs_excluding(n: usize) -> Preferences {
+        Preferences {
+            area: "京都".into(),
+            interests: vec![],
+            budget: None,
+            limit: None,
+            exclude_spot_ids: (0..n as u128).map(Uuid::from_u128).collect(),
+        }
+    }
+
+    #[test]
+    fn exclude_spot_ids_accepts_up_to_max_ids() {
+        assert!(prefs_excluding(MAX_IDS).validate().is_ok());
+        assert!(prefs_excluding(MAX_IDS + 1).validate().is_err());
+    }
 }
