@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
+use jiff::civil::{date, datetime};
 use proptest::prelude::*;
 
 fn uid(n: u64) -> UserId {
@@ -10,6 +11,15 @@ fn uid(n: u64) -> UserId {
 }
 fn pid(n: u64) -> PlaceId {
     PlaceId(NonZeroU64::new(n).unwrap())
+}
+/// 2026-12-24 から3日間。期間は 12-24 00:00 から 12-27 00:00 まで。
+fn christmas_trip() -> Trip {
+    Trip::new(
+        Title::new("京都").unwrap(),
+        date(2026, 12, 24),
+        TripLength::new(3).unwrap(),
+    )
+    .unwrap()
 }
 fn cand(id: u64, pref: u8, kind: ItemKind) -> Candidate {
     Candidate {
@@ -105,12 +115,46 @@ fn b008_trip_length_bounds() {
     );
 }
 
-/// B-009: 予定は旅行の日数の範囲内の日にだけ置ける。
+/// B-009: 予定は旅行の期間内の日時にだけ置ける。
 #[test]
-fn b009_item_day_within_trip() {
-    let len = TripLength::new(3).unwrap();
-    assert_eq!(len.day(2).map(DayIndex::get), Ok(2));
-    assert_eq!(len.day(3), Err(PlanError::DayOutOfRange));
+fn b009_slot_within_trip() {
+    let trip = christmas_trip();
+    let inside = trip
+        .slot(
+            datetime(2026, 12, 25, 9, 0, 0, 0),
+            datetime(2026, 12, 25, 10, 30, 0, 0),
+        )
+        .unwrap();
+    assert_eq!(inside.start(), datetime(2026, 12, 25, 9, 0, 0, 0));
+    assert_eq!(inside.end(), datetime(2026, 12, 25, 10, 30, 0, 0));
+    assert!(
+        trip.slot(
+            datetime(2026, 12, 24, 0, 0, 0, 0),
+            datetime(2026, 12, 24, 1, 0, 0, 0)
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        trip.slot(
+            datetime(2026, 12, 23, 23, 59, 0, 0),
+            datetime(2026, 12, 24, 1, 0, 0, 0)
+        ),
+        Err(PlanError::SlotOutOfTrip)
+    );
+    assert!(
+        trip.slot(
+            datetime(2026, 12, 26, 22, 0, 0, 0),
+            datetime(2026, 12, 27, 0, 0, 0, 0)
+        )
+        .is_ok()
+    );
+    assert_eq!(
+        trip.slot(
+            datetime(2026, 12, 26, 22, 0, 0, 0),
+            datetime(2026, 12, 27, 0, 0, 0, 1)
+        ),
+        Err(PlanError::SlotOutOfTrip)
+    );
 }
 
 /// B-010: 予定のタイトルは前後の空白を除いて空にできない。
@@ -197,16 +241,45 @@ fn b017_rank_rejects_non_probability() {
     assert_eq!(rank(cs, &[f64::NAN, 0.1]), Err(RankError::NotAProbability));
 }
 
-/// B-018: 推薦から追加した予定は、候補の種類、タイトル、場所を引き継ぐ。
+/// B-018: 推薦から追加した予定は、候補の種類、タイトル、場所を引き継ぎ、選んだ日時に置かれる。
 #[test]
 fn b018_adopt_candidate() {
     let c = cand(7, 26, ItemKind::Lodging);
-    let day = TripLength::new(2).unwrap().day(1).unwrap();
-    let item = adopt(&c, day);
+    let slot = christmas_trip()
+        .slot(
+            datetime(2026, 12, 25, 15, 0, 0, 0),
+            datetime(2026, 12, 26, 10, 0, 0, 0),
+        )
+        .unwrap();
+    let item = adopt(&c, slot);
     assert_eq!(item.kind, ItemKind::Lodging);
     assert_eq!(item.title, c.title);
     assert_eq!(item.place, Some(pid(7)));
-    assert_eq!(item.day.get(), 1);
+    assert_eq!(item.slot, slot);
+}
+
+/// B-019: 予定の終了日時は開始日時より後でなければならない。
+#[test]
+fn b019_slot_ends_after_start() {
+    let trip = christmas_trip();
+    let at = datetime(2026, 12, 25, 9, 0, 0, 0);
+    assert_eq!(trip.slot(at, at), Err(PlanError::EmptySlot));
+    assert_eq!(
+        trip.slot(at, datetime(2026, 12, 25, 8, 0, 0, 0)),
+        Err(PlanError::EmptySlot)
+    );
+}
+
+/// B-020: 最終日の翌日0時が暦で表せない旅行は作れない。
+#[test]
+fn b020_trip_end_must_exist() {
+    let one_day = TripLength::new(1).unwrap();
+    let title = Title::new("年越し").unwrap();
+    assert!(Trip::new(title.clone(), date(9999, 12, 30), one_day).is_ok());
+    assert_eq!(
+        Trip::new(title, date(9999, 12, 31), one_day),
+        Err(PlanError::DateOutOfRange)
+    );
 }
 
 proptest! {

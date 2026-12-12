@@ -2,6 +2,9 @@
 
 use std::num::NonZeroU64;
 
+use jiff::Span;
+use jiff::civil::{Date, DateTime, Time};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UserId(pub NonZeroU64);
 
@@ -109,8 +112,10 @@ pub struct TripLength(u16);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanError {
     InvalidLength,
-    DayOutOfRange,
     EmptyTitle,
+    DateOutOfRange,
+    EmptySlot,
+    SlotOutOfTrip,
 }
 
 impl TripLength {
@@ -122,23 +127,6 @@ impl TripLength {
         }
     }
     pub const fn days(self) -> u16 {
-        self.0
-    }
-    /// Day index is 0-based and must be below the trip length.
-    pub fn day(self, index: u16) -> Result<DayIndex, PlanError> {
-        if index < self.0 {
-            Ok(DayIndex(index))
-        } else {
-            Err(PlanError::DayOutOfRange)
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct DayIndex(u16);
-
-impl DayIndex {
-    pub const fn get(self) -> u16 {
         self.0
     }
 }
@@ -179,9 +167,64 @@ impl Title {
     }
 }
 
+/// A trip in Japan local time; no time zone is stored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Trip {
+    pub title: Title,
+    pub start: Date,
+    pub length: TripLength,
+}
+
+impl Trip {
+    pub fn new(title: Title, start: Date, length: TripLength) -> Result<Self, PlanError> {
+        let trip = Self {
+            title,
+            start,
+            length,
+        };
+        trip.end()?;
+        Ok(trip)
+    }
+
+    /// Midnight after the last day.
+    fn end(&self) -> Result<DateTime, PlanError> {
+        self.start
+            .checked_add(Span::new().days(self.length.days()))
+            .map(|d| d.to_datetime(Time::midnight()))
+            .map_err(|_| PlanError::DateOutOfRange)
+    }
+
+    /// The only way to make a `Slot`: `start < end`, both within the trip.
+    pub fn slot(&self, start: DateTime, end: DateTime) -> Result<Slot, PlanError> {
+        if end <= start {
+            return Err(PlanError::EmptySlot);
+        }
+        if start < self.start.to_datetime(Time::midnight()) || end > self.end()? {
+            return Err(PlanError::SlotOutOfTrip);
+        }
+        Ok(Slot { start, end })
+    }
+}
+
+/// When an item happens. Items may overlap.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slot {
+    start: DateTime,
+    end: DateTime,
+}
+
+impl Slot {
+    pub const fn start(self) -> DateTime {
+        self.start
+    }
+    pub const fn end(self) -> DateTime {
+        self.end
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
-    pub day: DayIndex,
+    pub slot: Slot,
     pub kind: ItemKind,
     pub title: Title,
     pub place: Option<PlaceId>,
@@ -310,10 +353,10 @@ pub fn rank(
     Ok(pairs.into_iter().map(|(c, _)| c).collect())
 }
 
-/// Turns a recommended candidate into a plan item on `day`.
-pub fn adopt(candidate: &Candidate, day: DayIndex) -> Item {
+/// Turns a recommended candidate into a plan item at `slot`.
+pub fn adopt(candidate: &Candidate, slot: Slot) -> Item {
     Item {
-        day,
+        slot,
         kind: candidate.kind,
         title: candidate.title.clone(),
         place: Some(candidate.id),
