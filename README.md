@@ -56,3 +56,15 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
+
+## フロントエンド（Solid 2）
+
+ルートの Vite + Solid 2.0 SPA が、旅行候補の「あなたへのおすすめ」カルーセルを出す。
+
+```bash
+npm install
+npm run dev    # http://localhost:3000
+npm run build  # dist/client に静的出力
+```
+
+`src/App.tsx` がアプリ本体。`src/Document.tsx` が HTML シェル。推薦 UI は `src/recommendation/`。

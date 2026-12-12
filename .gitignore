@@ -1,3 +1,5 @@
+node_modules
+dist
 /api/target/
 /api/mutants.out*/
 /spec/tla/*_TTrace_*
