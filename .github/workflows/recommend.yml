@@ -1,0 +1,36 @@
+name: recommend
+
+on:
+  push:
+    paths: ["backend/recommend/**", ".github/workflows/recommend.yml"]
+  pull_request:
+    paths: ["backend/recommend/**", ".github/workflows/recommend.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: plan_trip
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend/recommend
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/plan_trip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend/recommend
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
