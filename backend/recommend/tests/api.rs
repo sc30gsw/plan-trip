@@ -11,19 +11,23 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
-async fn post(db: PgPool, body: Value) -> (StatusCode, Value) {
-    let res = recommend::app(AppState { db })
-        .oneshot(
-            Request::post("/api/recommendations")
-                .header("content-type", "application/json")
-                .body(Body::from(body.to_string()))
-                .unwrap(),
-        )
-        .await
-        .unwrap();
+async fn send(db: PgPool, req: Request<Body>) -> (StatusCode, Value) {
+    let res = recommend::app(AppState { db }).oneshot(req).await.unwrap();
     let status = res.status();
     let bytes = res.into_body().collect().await.unwrap().to_bytes();
     (status, serde_json::from_slice(&bytes).unwrap())
+}
+
+async fn post(db: PgPool, body: Value) -> (StatusCode, Value) {
+    let req = Request::post("/api/recommendations")
+        .header("content-type", "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap();
+    send(db, req).await
+}
+
+async fn get(db: PgPool, uri: &str) -> (StatusCode, Value) {
+    send(db, Request::get(uri).body(Body::empty()).unwrap()).await
 }
 
 fn names(v: &Value) -> Vec<String> {
@@ -71,5 +75,103 @@ async fn invalid_input_is_400(db: PgPool) {
         let (status, body) = post(db.clone(), bad.clone()).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{bad}");
         assert!(body["error"].is_string());
+    }
+}
+
+#[sqlx::test]
+async fn spreads_categories_when_no_interests(db: PgPool) {
+    let (_, body) = post(db, json!({ "area": "京都", "limit": 3 })).await;
+    let categories: Vec<_> = body["recommendations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["spot"]["category"].as_str().unwrap().to_string())
+        .collect();
+    // 京都は temple 2 / food 2 / nature 1。上位 3 件は全部違うカテゴリになる
+    let mut unique = categories.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 3, "{categories:?}");
+}
+
+#[sqlx::test]
+async fn lists_areas_by_spot_count(db: PgPool) {
+    let (status, body) = get(db, "/api/areas").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body,
+        json!([
+            { "name": "京都", "spot_count": 5 },
+            { "name": "東京", "spot_count": 4 },
+            { "name": "沖縄", "spot_count": 3 },
+        ])
+    );
+}
+
+#[sqlx::test]
+async fn lists_tags_for_area_counting_each_spot_once(db: PgPool) {
+    let (status, body) = get(db, "/api/tags?area=%E4%BA%AC%E9%83%BD").await; // 京都
+    assert_eq!(status, StatusCode::OK);
+    let top: Vec<_> = body.as_array().unwrap()[..4].to_vec();
+    // temple は category と tags の両方に入っているが、スポット数 (2) で数える
+    assert_eq!(
+        top,
+        [
+            json!({ "tag": "photo", "spot_count": 3 }),
+            json!({ "tag": "food", "spot_count": 2 }),
+            json!({ "tag": "history", "spot_count": 2 }),
+            json!({ "tag": "temple", "spot_count": 2 }),
+        ]
+    );
+}
+
+#[sqlx::test]
+async fn lists_tags_across_all_areas_without_filter(db: PgPool) {
+    let (status, body) = get(db, "/api/tags").await;
+    assert_eq!(status, StatusCode::OK);
+    let tags: Vec<_> = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["tag"].as_str().unwrap())
+        .collect();
+    assert!(tags.contains(&"beach"), "沖縄のタグも含む: {tags:?}");
+}
+
+#[sqlx::test]
+async fn gets_spot_by_id(db: PgPool) {
+    let (status, body) = get(
+        db.clone(),
+        "/api/spots/00000000-0000-0000-0000-000000000001",
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["name"], "伏見稲荷大社");
+
+    let (status, body) = get(
+        db.clone(),
+        "/api/spots/00000000-0000-0000-0000-0000000000ff",
+    )
+    .await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    assert!(body["error"].is_string());
+
+    let (status, body) = get(db, "/api/spots/not-a-uuid").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body["error"].is_string());
+}
+
+#[sqlx::test]
+async fn serves_openapi_with_all_endpoints(db: PgPool) {
+    let (status, body) = get(db, "/api/openapi.json").await;
+    assert_eq!(status, StatusCode::OK);
+    let paths = body["paths"].as_object().unwrap();
+    for p in [
+        "/api/recommendations",
+        "/api/areas",
+        "/api/tags",
+        "/api/spots/{id}",
+    ] {
+        assert!(paths.contains_key(p), "missing {p}");
     }
 }
