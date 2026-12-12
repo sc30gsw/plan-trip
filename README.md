@@ -52,10 +52,31 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 対象 | 場所 |
 | --- | --- |
 | 仕様書（生成物） | [`docs/spec.md`](docs/spec.md)。`scripts/gen-spec.sh` で生成する。 |
-| 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs) |
+| 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs)、[`api/server/src/spec.rs`](api/server/src/spec.rs) |
+| OpenAPI 文書（生成物） | [`api/openapi.json`](api/openapi.json)。`UPDATE_OPENAPI=1 cargo test b037` で書き直す。 |
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
+
+## API（Rust / Axum）
+
+`api/server` が旅行計画の REST API を出す。ゴールは「その日時に何をしているか」を返すこと。時刻はすべて日本時間（+09:00）。
+
+```bash
+cd api
+cargo run -p plan-trip-server   # http://127.0.0.1:8080（PLAN_TRIP_ADDR で変更）。OpenAPI は /openapi.json
+```
+
+| メソッドとパス | 内容 |
+| --- | --- |
+| `POST /trips` | 旅行を作る。`{"title": "京都", "start_date": "2026-12-24", "days": 3}` |
+| `GET /trips/{trip_id}` | 旅行とすべての予定を返す。 |
+| `POST /trips/{trip_id}/items` | 予定を追加する。`{"day": 0, "kind": {"type": "activity"}, "title": "清水寺", "slot": {"start": "10:00", "minutes": 90}}`。`day` は0始まり。`slot` を省くと時間のない予定になる。 |
+| `GET /trips/{trip_id}/now?at=2026-12-24T10:45:00+09:00` | その日時にしている予定（`current`）と、次に始まる予定（`next`）を返す。`at` は時差付きの RFC 3339。省くとサーバーの現在時刻。 |
+
+`now` の応答の `status` は `during_trip`、`before_trip`、`after_trip` のどれか。予定の時間は開始を含み終了を含まない。日付をまたぐ予定（宿泊、夜行バス）は翌日の時刻でも `current` に入る。振る舞いの一覧は [`docs/spec.md`](docs/spec.md) の B-019 から B-037 と P-004、P-005。
+
+いまは旅行をメモリに置くので、サーバーを再起動すると消える。Google OAuth、権限チェック、Turso への保存は未実装。
 
 ## フロントエンド（Solid 2）
 

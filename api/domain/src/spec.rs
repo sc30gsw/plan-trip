@@ -21,6 +21,39 @@ fn cand(id: u64, pref: u8, kind: ItemKind) -> Candidate {
     }
 }
 
+fn date(y: i16, m: u8, d: u8) -> Date {
+    Date::new(y, m, d).unwrap()
+}
+fn hm(h: u8, m: u8) -> TimeOfDay {
+    TimeOfDay::new(h, m).unwrap()
+}
+fn item(day: u16, title: &str) -> Item {
+    Item {
+        day: TripLength::new(MAX_TRIP_DAYS).unwrap().day(day).unwrap(),
+        kind: ItemKind::Activity,
+        title: Title::new(title).unwrap(),
+        place: None,
+    }
+}
+fn slot(h: u8, m: u8, minutes: u16) -> Option<Slot> {
+    Some(Slot::new(hm(h, m), minutes).unwrap())
+}
+/// A 3-day trip from 2026-12-24.
+fn kyoto() -> Plan {
+    Plan::new(date(2026, 12, 24), TripLength::new(3).unwrap()).unwrap()
+}
+fn titles(es: &[&Entry]) -> Vec<String> {
+    es.iter()
+        .map(|e| e.item.title.as_str().to_owned())
+        .collect()
+}
+fn during(m: Moment<'_>) -> (u16, Vec<String>, Vec<String>) {
+    match m {
+        Moment::During { day, current, next } => (day.get(), titles(&current), titles(&next)),
+        other => panic!("expected During, got {other:?}"),
+    }
+}
+
 /// B-001: Owner は閲覧、予定の編集、メンバー管理、旅行の削除のすべてができる。
 #[test]
 fn b001_owner_can_do_everything() {
@@ -209,6 +242,157 @@ fn b018_adopt_candidate() {
     assert_eq!(item.day.get(), 1);
 }
 
+/// B-019: 時刻は 00:00 から 23:59 までで、範囲外は作れない。
+#[test]
+fn b019_time_of_day_bounds() {
+    assert_eq!(hm(0, 0).minutes_since_midnight(), 0);
+    assert_eq!(hm(23, 59).minutes_since_midnight(), 1439);
+    assert_eq!((hm(10, 5).hour(), hm(10, 5).minute()), (10, 5));
+    assert_eq!(TimeOfDay::new(24, 0), Err(PlanError::InvalidTime));
+    assert_eq!(TimeOfDay::new(0, 60), Err(PlanError::InvalidTime));
+}
+
+/// B-020: 存在しない日付は作れない。うるう年の2月29日は作れる。
+#[test]
+fn b020_date_must_exist() {
+    assert_eq!(Date::new(2027, 2, 29), Err(PlanError::InvalidDate));
+    assert_eq!(Date::new(2100, 2, 29), Err(PlanError::InvalidDate));
+    assert!(Date::new(2028, 2, 29).is_ok());
+    assert!(Date::new(2000, 2, 29).is_ok());
+    assert_eq!(Date::new(2026, 4, 31), Err(PlanError::InvalidDate));
+    assert_eq!(Date::new(2026, 13, 1), Err(PlanError::InvalidDate));
+    assert_eq!(Date::new(2026, 1, 0), Err(PlanError::InvalidDate));
+    assert_eq!(Date::new(0, 1, 1), Err(PlanError::InvalidDate));
+    let d = date(2026, 12, 31);
+    assert_eq!((d.year(), d.month(), d.day()), (2026, 12, 31));
+    assert_eq!(d.add_days(1), Some(date(2027, 1, 1)));
+    assert_eq!(date(2000, 2, 28).add_days(1), Some(date(2000, 2, 29)));
+    assert_eq!(date(2000, 2, 29).add_days(1), Some(date(2000, 3, 1)));
+    assert_eq!(date(9999, 12, 31).add_days(1), None);
+}
+
+/// B-021: 予定の時間は1分以上で、旅行の最終日の24:00を越えられない。
+#[test]
+fn b021_slot_within_trip() {
+    let mut p = kyoto();
+    assert_eq!(Slot::new(hm(9, 0), 0), Err(PlanError::EmptySlot));
+    assert_eq!(
+        p.add(item(2, "帰路"), slot(23, 0, 60)).map(|i| i.0.get()),
+        Ok(1)
+    );
+    assert_eq!(
+        p.add(item(2, "延長"), slot(23, 0, 61)),
+        Err(PlanError::SlotPastTripEnd)
+    );
+    assert_eq!(p.add(item(3, "4日目"), None), Err(PlanError::DayOutOfRange));
+    assert_eq!(p.entries().len(), 1);
+    assert_eq!(
+        Plan::new(date(9999, 12, 31), TripLength::new(1).unwrap()),
+        Err(PlanError::InvalidDate)
+    );
+}
+
+/// B-022: 指定した日時にしている予定を返す。開始時刻ちょうどは含み、終了時刻ちょうどは含まない。
+#[test]
+fn b022_current_item_half_open() {
+    let mut p = kyoto();
+    p.add(item(0, "清水寺"), slot(10, 0, 90)).unwrap();
+    let day = date(2026, 12, 24);
+    assert_eq!(during(p.at(day, hm(9, 59))).1, Vec::<String>::new());
+    assert_eq!(during(p.at(day, hm(10, 0))).1, vec!["清水寺"]);
+    assert_eq!(during(p.at(day, hm(11, 29))).1, vec!["清水寺"]);
+    assert_eq!(during(p.at(day, hm(11, 30))).1, Vec::<String>::new());
+}
+
+/// B-023: 日付をまたぐ予定は、翌日の時刻でもしている予定として返す。
+#[test]
+fn b023_overnight_item() {
+    let mut p = kyoto();
+    p.add(item(0, "旅館"), slot(15, 0, 19 * 60)).unwrap();
+    assert_eq!(
+        during(p.at(date(2026, 12, 25), hm(9, 59))),
+        (1, vec!["旅館".into()], vec![])
+    );
+    assert_eq!(
+        during(p.at(date(2026, 12, 25), hm(10, 0))).1,
+        Vec::<String>::new()
+    );
+}
+
+/// B-024: 時間が重なる予定はすべて、開始の早い順、同時なら ItemId の小さい順に返す。
+#[test]
+fn b024_overlapping_items_ordered() {
+    let mut p = kyoto();
+    p.add(item(0, "夕食"), slot(19, 0, 60)).unwrap();
+    p.add(item(0, "旅館"), slot(15, 0, 19 * 60)).unwrap();
+    p.add(item(0, "メモ"), slot(19, 0, 30)).unwrap();
+    assert_eq!(
+        during(p.at(date(2026, 12, 24), hm(19, 10))).1,
+        vec!["旅館", "夕食", "メモ"]
+    );
+}
+
+/// B-025: 旅行中は、その時刻より後に最も早く始まる予定を「次」として返す。同時に始まる予定はすべて返す。
+#[test]
+fn b025_next_items() {
+    let mut p = kyoto();
+    p.add(item(1, "伏見稲荷"), slot(9, 0, 60)).unwrap();
+    p.add(item(0, "清水寺"), slot(10, 0, 90)).unwrap();
+    p.add(item(1, "朝食"), slot(8, 0, 30)).unwrap();
+    p.add(item(1, "チェックアウト"), slot(8, 0, 10)).unwrap();
+    let (day, current, next) = during(p.at(date(2026, 12, 24), hm(10, 30)));
+    assert_eq!((day, current), (0, vec!["清水寺".into()]));
+    assert_eq!(next, vec!["朝食", "チェックアウト"]);
+    assert_eq!(
+        during(p.at(date(2026, 12, 25), hm(8, 0))).2,
+        vec!["伏見稲荷"]
+    );
+    assert_eq!(
+        during(p.at(date(2026, 12, 26), hm(0, 0))).2,
+        Vec::<String>::new()
+    );
+}
+
+/// B-026: 初日より前、または最終日より後の日時は、旅行の期間外として返す。
+#[test]
+fn b026_outside_trip() {
+    let mut p = kyoto();
+    p.add(item(0, "清水寺"), slot(10, 0, 90)).unwrap();
+    assert_eq!(p.at(date(2026, 12, 23), hm(23, 59)), Moment::BeforeTrip);
+    assert_eq!(p.at(date(2026, 12, 27), hm(0, 0)), Moment::AfterTrip);
+    assert_eq!(during(p.at(date(2026, 12, 24), hm(0, 0))).0, 0);
+    assert_eq!(during(p.at(date(2026, 12, 26), hm(23, 59))).0, 2);
+}
+
+/// B-027: 時間を決めていない予定は、どの日時でも返さない。
+#[test]
+fn b027_unscheduled_item_never_returned() {
+    let mut p = kyoto();
+    p.add(item(0, "お土産を買う"), None).unwrap();
+    assert_eq!(p.entries()[0].span(), None);
+    assert_eq!(
+        during(p.at(date(2026, 12, 24), hm(12, 0))),
+        (0, vec![], vec![])
+    );
+}
+
+/// B-028: 旅行内の分は、初日からの日付と時刻に戻せる。
+#[test]
+fn b028_trip_minute_to_civil() {
+    let p = kyoto();
+    assert_eq!(p.civil(TripMinute(0)), Some((date(2026, 12, 24), hm(0, 0))));
+    assert_eq!(
+        p.civil(TripMinute(1440 + 9 * 60 + 5)),
+        Some((date(2026, 12, 25), hm(9, 5)))
+    );
+    assert_eq!(
+        p.civil(TripMinute(3 * 1440)),
+        Some((date(2026, 12, 27), hm(0, 0)))
+    );
+    assert_eq!(p.start(), date(2026, 12, 24));
+    assert_eq!(p.length().days(), 3);
+}
+
 proptest! {
     #![proptest_config(ProptestConfig {
         rng_seed: proptest::test_runner::RngSeed::Fixed(20_261_212),
@@ -249,5 +433,50 @@ proptest! {
         let ranked = rank(cs, &ps).unwrap();
         let probs: Vec<f64> = ranked.iter().map(|c| ps[(c.id.0.get() - 1) as usize]).collect();
         prop_assert!(probs.windows(2).all(|w| w[0] >= w[1]));
+    }
+
+    /// P-004: 日付の計算は jiff と一致する（日付の妥当性、日数の差、n日後）。
+    #[test]
+    fn p004_date_matches_jiff(y in 1i16..=9999, m in 1u8..=12, d in 1u8..=31, y2 in 1i16..=9999, m2 in 1u8..=12, d2 in 1u8..=28, n in 0u16..=u16::MAX) {
+        let ours = Date::new(y, m, d);
+        let theirs = jiff::civil::Date::new(y, m as i8, d as i8);
+        prop_assert_eq!(ours.is_ok(), theirs.is_ok());
+        if let (Ok(a), Ok(ja)) = (ours, theirs) {
+            let b = date(y2, m2, d2);
+            let jb = jiff::civil::date(y2, m2 as i8, d2 as i8);
+            prop_assert_eq!(i64::from(a.days_since(b)), i64::from((ja - jb).get_days()));
+            let later = a.add_days(n);
+            let jlater = ja.checked_add(jiff::Span::new().days(i64::from(n))).ok().filter(|j| j.year() <= 9999);
+            prop_assert_eq!(later.map(|l| (l.year(), l.month(), l.day())), jlater.map(|j| (j.year(), j.month() as u8, j.day() as u8)));
+        }
+    }
+
+    // @ael-label p005
+    /// P-005: 旅行中の任意の時刻で、返す「している予定」はその時刻を含む予定のちょうど全部で、「次」より前に始まる予定は他にない。
+    #[test]
+    fn p005_moment_matches_brute_force(
+        items in proptest::collection::vec((0u16..3, 0u8..24, 0u8..60, 1u16..1500), 0..10),
+        day in 0u16..3, h in 0u8..24, mi in 0u8..60,
+    ) {
+        let mut p = kyoto();
+        for (i, (d, sh, sm, len)) in items.iter().enumerate() {
+            let _ = p.add(item(*d, &format!("i{i}")), slot(*sh, *sm, *len));
+        }
+        let t = u32::from(day) * 1440 + u32::from(h) * 60 + u32::from(mi);
+        let Moment::During { day: got_day, current, next } = p.at(date(2026, 12, 24).add_days(day).unwrap(), hm(h, mi)) else {
+            return Err(TestCaseError::fail("not During"));
+        };
+        prop_assert_eq!(got_day.get(), day);
+        let spans: Vec<(ItemId, u32, u32)> = p.entries().iter().filter_map(|e| e.span().map(|(s, en)| (e.id, s.0, en.0))).collect();
+        let mut want: Vec<ItemId> = spans.iter().filter(|(_, s, e)| *s <= t && t < *e).map(|(id, _, _)| *id).collect();
+        let mut got: Vec<ItemId> = current.iter().map(|e| e.id).collect();
+        prop_assert!(current.windows(2).all(|w| (w[0].span(), w[0].id) <= (w[1].span(), w[1].id)));
+        want.sort_unstable();
+        got.sort_unstable();
+        prop_assert_eq!(want, got);
+        let first_after = spans.iter().map(|(_, s, _)| *s).filter(|s| *s > t).min();
+        let mut want_next: Vec<ItemId> = spans.iter().filter(|(_, s, _)| Some(*s) == first_after).map(|(id, _, _)| *id).collect();
+        want_next.sort_unstable();
+        prop_assert_eq!(want_next, next.iter().map(|e| e.id).collect::<Vec<_>>());
     }
 }

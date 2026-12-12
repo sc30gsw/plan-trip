@@ -1,6 +1,6 @@
 //! Domain model for plan-trip. No I/O, no HTTP, no database.
 
-use std::num::NonZeroU64;
+use std::num::{NonZeroU16, NonZeroU64};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UserId(pub NonZeroU64);
@@ -111,6 +111,10 @@ pub enum PlanError {
     InvalidLength,
     DayOutOfRange,
     EmptyTitle,
+    InvalidTime,
+    InvalidDate,
+    EmptySlot,
+    SlotPastTripEnd,
 }
 
 impl TripLength {
@@ -317,6 +321,272 @@ pub fn adopt(candidate: &Candidate, day: DayIndex) -> Item {
         kind: candidate.kind,
         title: candidate.title.clone(),
         place: Some(candidate.id),
+    }
+}
+
+// ---------------------------------------------------------------- schedule
+
+pub const MINUTES_PER_DAY: u16 = 1440;
+
+/// Wall-clock time in Japan Standard Time, 00:00..=23:59.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TimeOfDay(u16);
+
+impl TimeOfDay {
+    pub fn new(hour: u8, minute: u8) -> Result<Self, PlanError> {
+        if hour < 24 && minute < 60 {
+            Ok(Self(u16::from(hour) * 60 + u16::from(minute)))
+        } else {
+            Err(PlanError::InvalidTime)
+        }
+    }
+    pub const fn hour(self) -> u8 {
+        (self.0 / 60) as u8
+    }
+    pub const fn minute(self) -> u8 {
+        (self.0 % 60) as u8
+    }
+    pub const fn minutes_since_midnight(self) -> u16 {
+        self.0
+    }
+}
+
+/// Civil date in the proleptic Gregorian calendar, years 1..=9999.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Date {
+    year: i16,
+    month: u8,
+    day: u8,
+}
+
+const fn is_leap(year: i16) -> bool {
+    year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+}
+
+const fn days_in_month(year: i16, month: u8) -> u8 {
+    match month {
+        2 if is_leap(year) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+impl Date {
+    pub fn new(year: i16, month: u8, day: u8) -> Result<Self, PlanError> {
+        if (1..=9999).contains(&year)
+            && (1..=12).contains(&month)
+            && (1..=days_in_month(year, month)).contains(&day)
+        {
+            Ok(Self { year, month, day })
+        } else {
+            Err(PlanError::InvalidDate)
+        }
+    }
+    pub const fn year(self) -> i16 {
+        self.year
+    }
+    pub const fn month(self) -> u8 {
+        self.month
+    }
+    pub const fn day(self) -> u8 {
+        self.day
+    }
+
+    /// Days since 1970-01-01 (H. Hinnant's days_from_civil, years >= 1 only).
+    fn epoch_days(self) -> i32 {
+        let m = i32::from(self.month);
+        let y = i32::from(self.year) - i32::from(m <= 2);
+        let era = y / 400;
+        let yoe = y - era * 400;
+        let mp = if m > 2 { m - 3 } else { m + 9 };
+        let doy = (153 * mp + 2) / 5 + i32::from(self.day) - 1;
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        era * 146_097 + doe - 719_468
+    }
+
+    /// Inverse of `epoch_days` (H. Hinnant's civil_from_days), for results in years 1..=9999.
+    fn from_epoch_days(days: i32) -> Option<Self> {
+        let z = days + 719_468;
+        let era = z / 146_097;
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let day = doy - (153 * mp + 2) / 5 + 1;
+        let month = if mp < 10 { mp + 3 } else { mp - 9 };
+        let year = yoe + era * 400 + i32::from(month <= 2);
+        Self::new(
+            i16::try_from(year).ok()?,
+            u8::try_from(month).ok()?,
+            u8::try_from(day).ok()?,
+        )
+        .ok()
+    }
+
+    /// The date `days` days later, or None past 9999-12-31.
+    pub fn add_days(self, days: u16) -> Option<Self> {
+        Self::from_epoch_days(self.epoch_days() + i32::from(days))
+    }
+
+    /// Signed number of days from `earlier` to `self`.
+    pub fn days_since(self, earlier: Self) -> i32 {
+        self.epoch_days() - earlier.epoch_days()
+    }
+}
+
+/// Minutes since 00:00 of the first trip day.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TripMinute(pub u32);
+
+/// When an item takes place: a start time on the item's day and a length of at least one minute.
+/// It may run past midnight into later days of the trip.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slot {
+    start: TimeOfDay,
+    minutes: NonZeroU16,
+}
+
+impl Slot {
+    pub fn new(start: TimeOfDay, minutes: u16) -> Result<Self, PlanError> {
+        NonZeroU16::new(minutes)
+            .map(|minutes| Self { start, minutes })
+            .ok_or(PlanError::EmptySlot)
+    }
+    pub const fn start(self) -> TimeOfDay {
+        self.start
+    }
+    pub const fn minutes(self) -> u16 {
+        self.minutes.get()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub id: ItemId,
+    pub item: Item,
+    pub slot: Option<Slot>,
+}
+
+impl Entry {
+    /// Half-open interval [start, end) in trip minutes, when the item has a slot.
+    pub fn span(&self) -> Option<(TripMinute, TripMinute)> {
+        self.slot.map(|s| {
+            let start = u32::from(self.item.day.get()) * u32::from(MINUTES_PER_DAY)
+                + u32::from(s.start.minutes_since_midnight());
+            (
+                TripMinute(start),
+                TripMinute(start + u32::from(s.minutes())),
+            )
+        })
+    }
+}
+
+/// What is going on at one instant relative to a trip.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Moment<'a> {
+    BeforeTrip,
+    AfterTrip,
+    During {
+        day: DayIndex,
+        /// Items whose slot contains the instant, by start then ItemId.
+        current: Vec<&'a Entry>,
+        /// Items with the earliest start after the instant, by ItemId.
+        next: Vec<&'a Entry>,
+    },
+}
+
+/// A trip's days and its items. Times are Japan Standard Time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plan {
+    start: Date,
+    length: TripLength,
+    entries: Vec<Entry>,
+}
+
+impl Plan {
+    /// Fails with InvalidDate when the day after the last trip day is past 9999-12-31.
+    pub fn new(start: Date, length: TripLength) -> Result<Self, PlanError> {
+        start
+            .add_days(length.days())
+            .ok_or(PlanError::InvalidDate)?;
+        Ok(Self {
+            start,
+            length,
+            entries: Vec::new(),
+        })
+    }
+    pub const fn start(&self) -> Date {
+        self.start
+    }
+    pub const fn length(&self) -> TripLength {
+        self.length
+    }
+    pub fn entries(&self) -> &[Entry] {
+        &self.entries
+    }
+
+    /// Adds an item; ids count up from 1 in insertion order.
+    pub fn add(&mut self, item: Item, slot: Option<Slot>) -> Result<ItemId, PlanError> {
+        if item.day.get() >= self.length.days() {
+            return Err(PlanError::DayOutOfRange);
+        }
+        let id = ItemId(NonZeroU64::MIN.saturating_add(self.entries.len() as u64));
+        let entry = Entry { id, item, slot };
+        let trip_end = u32::from(self.length.days()) * u32::from(MINUTES_PER_DAY);
+        if entry.span().is_some_and(|(_, end)| end.0 > trip_end) {
+            return Err(PlanError::SlotPastTripEnd);
+        }
+        self.entries.push(entry);
+        Ok(id)
+    }
+
+    /// The civil date and time of a trip minute. Total for every minute up to the trip end.
+    pub fn civil(&self, t: TripMinute) -> Option<(Date, TimeOfDay)> {
+        let per_day = u32::from(MINUTES_PER_DAY);
+        let date = self.start.add_days(u16::try_from(t.0 / per_day).ok()?)?;
+        let rest = t.0 % per_day;
+        let time =
+            TimeOfDay::new(u8::try_from(rest / 60).ok()?, u8::try_from(rest % 60).ok()?).ok()?;
+        Some((date, time))
+    }
+
+    /// What the trip has scheduled at `time` on `date`.
+    pub fn at(&self, date: Date, time: TimeOfDay) -> Moment<'_> {
+        let offset = date.days_since(self.start);
+        let Ok(index) = u16::try_from(offset) else {
+            return Moment::BeforeTrip;
+        };
+        let Ok(day) = self.length.day(index) else {
+            return Moment::AfterTrip;
+        };
+        let t = u32::from(index) * u32::from(MINUTES_PER_DAY)
+            + u32::from(time.minutes_since_midnight());
+        let spans = self
+            .entries
+            .iter()
+            .filter_map(|e| e.span().map(|(start, end)| (e, start.0, end.0)));
+        let mut current: Vec<(&Entry, u32)> = spans
+            .clone()
+            .filter(|&(_, start, end)| start <= t && t < end)
+            .map(|(e, start, _)| (e, start))
+            .collect();
+        current.sort_by_key(|&(e, start)| (start, e.id));
+        let next_start = spans
+            .clone()
+            .map(|(_, start, _)| start)
+            .filter(|&s| s > t)
+            .min();
+        let mut next: Vec<&Entry> = spans
+            .filter(|&(_, start, _)| Some(start) == next_start)
+            .map(|(e, _, _)| e)
+            .collect();
+        next.sort_by_key(|e| e.id);
+        Moment::During {
+            day,
+            current: current.into_iter().map(|(e, _)| e).collect(),
+            next,
+        }
     }
 }
 

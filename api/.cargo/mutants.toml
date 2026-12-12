@@ -1,0 +1,2 @@
+# cargo-mutants config. main.rs only binds a socket; the router it serves is tested in server/src/spec.rs.
+exclude_globs = ["server/src/main.rs"]

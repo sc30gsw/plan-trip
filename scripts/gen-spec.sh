@@ -4,7 +4,7 @@
 #        scripts/gen-spec.sh --check    fails when docs/spec.md is stale
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
-rust="$root/api/domain/src/spec.rs"
+rust="$root/api/domain/src/spec.rs $root/api/server/src/spec.rs"
 tla="$root/spec/tla/OptimisticLock.tla"
 out="$root/docs/spec.md"
 
@@ -16,7 +16,7 @@ render() {
   awk '
     match($0, /\/\/\/ [BP]-[0-9]+: /) { line = substr($0, RSTART + 4); id = substr(line, 1, index(line, ":") - 1); text = substr(line, index(line, ":") + 2); next }
     id != "" && match($0, /fn [a-z0-9_]+/) { printf "| %s | %s | `cargo test %s` |\n", id, text, substr($0, RSTART + 3, RLENGTH - 3); id = "" }
-  ' "$rust"
+  ' $rust
   printf '\n%s\n\n' '## 形式検証（F）'
   printf '%s\n%s\n' '| ID | 不変条件 | 検査 |' '| --- | --- | --- |'
   awk '

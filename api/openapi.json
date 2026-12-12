@@ -1,0 +1,593 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "plan-trip API",
+    "description": "Plan a trip in Japan and ask what is scheduled at a given date and time. Times are Japan Standard Time (+09:00).",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "0.0.0"
+  },
+  "paths": {
+    "/trips": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Create a trip.",
+        "operationId": "create_trip",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTrip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid_length, invalid_date or empty_title",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Get a trip and all its items.",
+        "operationId": "get_trip",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripView"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/items": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Add an item to a trip.",
+        "operationId": "add_item",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewItem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemView"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "day_out_of_range, empty_title, invalid_time, empty_slot or slot_past_trip_end",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trips/{trip_id}/now": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "What is scheduled at an instant: the items in progress and the next items to start.",
+        "operationId": "now",
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "at",
+            "in": "query",
+            "description": "Instant to ask about, RFC 3339 with an offset, e.g. `2026-12-24T10:30:00+09:00`. Defaults to the server's current time.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NowView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_at",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "slot_past_trip_end"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ItemView": {
+        "type": "object",
+        "required": [
+          "id",
+          "day",
+          "kind",
+          "title"
+        ],
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "ends_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "End (exclusive) as RFC 3339 in `+09:00`; absent without a slot.",
+            "example": "2026-12-24T11:30:00+09:00"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "place_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "slot": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SlotView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Start as RFC 3339 in `+09:00`; absent without a slot.",
+            "example": "2026-12-24T10:00:00+09:00"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "Kind": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "activity"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "mode",
+              "type"
+            ],
+            "properties": {
+              "mode": {
+                "$ref": "#/components/schemas/Mode"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "transport"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "lodging"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "note"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Mode": {
+        "type": "string",
+        "enum": [
+          "walk",
+          "train",
+          "bus",
+          "car",
+          "flight",
+          "ferry"
+        ]
+      },
+      "NewItem": {
+        "type": "object",
+        "required": [
+          "day",
+          "kind",
+          "title"
+        ],
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0-based day index within the trip.",
+            "example": 0,
+            "minimum": 0
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "place_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "slot": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SlotView",
+                "description": "Omit for an item without a time; it is never returned by `/now`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "example": "清水寺"
+          }
+        }
+      },
+      "NewTrip": {
+        "type": "object",
+        "required": [
+          "title",
+          "start_date",
+          "days"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of days, 1..=60.",
+            "example": 3,
+            "minimum": 0
+          },
+          "start_date": {
+            "type": "string",
+            "description": "First day of the trip, `YYYY-MM-DD`.",
+            "example": "2026-12-24"
+          },
+          "title": {
+            "type": "string",
+            "example": "京都"
+          }
+        }
+      },
+      "NowView": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "The instant is before 00:00 of the first day.",
+            "required": [
+              "at",
+              "status"
+            ],
+            "properties": {
+              "at": {
+                "type": "string",
+                "description": "The instant asked about, in `+09:00`."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "before_trip"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The instant is at or after 24:00 of the last day.",
+            "required": [
+              "at",
+              "status"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "after_trip"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "at",
+              "day",
+              "current",
+              "next",
+              "status"
+            ],
+            "properties": {
+              "at": {
+                "type": "string"
+              },
+              "current": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ItemView"
+                },
+                "description": "Items whose slot contains the instant (start inclusive, end exclusive), by start time then id."
+              },
+              "day": {
+                "type": "integer",
+                "format": "int32",
+                "description": "0-based day index.",
+                "minimum": 0
+              },
+              "next": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ItemView"
+                },
+                "description": "Items with the earliest start after the instant, by id. Empty when nothing is left."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "during_trip"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "What the trip has scheduled at one instant."
+      },
+      "SlotView": {
+        "type": "object",
+        "required": [
+          "start",
+          "minutes"
+        ],
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Length in minutes, at least 1. May run past midnight, but not past the trip's last day.",
+            "example": 90,
+            "minimum": 0
+          },
+          "start": {
+            "type": "string",
+            "description": "Start time on the item's day in Japan Standard Time, `HH:MM`.",
+            "example": "10:00"
+          }
+        }
+      },
+      "TripView": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "start_date",
+          "end_date",
+          "days",
+          "items"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "end_date": {
+            "type": "string",
+            "description": "Last day of the trip, `YYYY-MM-DD`.",
+            "example": "2026-12-26"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemView"
+            }
+          },
+          "start_date": {
+            "type": "string",
+            "example": "2026-12-24"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "trips"
+    }
+  ]
+}
