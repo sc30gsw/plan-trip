@@ -183,7 +183,7 @@ impl IntoResponse for ApiError {
             )
                 .into_response(),
             Self::Store(e) => {
-                eprintln!("store error: {e}");
+                eprintln!("store error: {e:?}");
                 StatusCode::INTERNAL_SERVER_ERROR.into_response()
             }
         }

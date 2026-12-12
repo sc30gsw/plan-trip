@@ -1,6 +1,5 @@
 //! The only code that touches turso. Maps rows to domain types and back.
 
-use std::fmt;
 use std::num::NonZeroU64;
 
 use jiff::civil::{Date, DateTime};
@@ -57,17 +56,6 @@ impl From<turso::Error> for StoreError {
     }
 }
 
-impl fmt::Display for StoreError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Db(e) => write!(f, "database: {e}"),
-            Self::BadRow(column) => write!(f, "unreadable row value in {column}"),
-        }
-    }
-}
-
-impl std::error::Error for StoreError {}
-
 #[derive(Clone)]
 pub struct Store {
     db: Database,
@@ -75,7 +63,7 @@ pub struct Store {
 
 impl Store {
     /// Opens a local database file (or `:memory:`) and creates missing tables.
-    pub async fn open(path: &str) -> Result<Self, StoreError> {
+    pub async fn open(path: &str) -> turso::Result<Self> {
         let db = Builder::new_local(path).build().await?;
         db.connect()?.execute_batch(SCHEMA).await?;
         Ok(Self { db })
