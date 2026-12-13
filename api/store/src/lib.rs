@@ -175,33 +175,12 @@ impl Store {
         &self,
         trip: TripId,
         id: ItemId,
-        read: Version,
+        read_version: Version,
         item: &Item,
     ) -> Result<Update, StoreError> {
         let conn = self.conn()?;
-        if let Ok(read) = i64::try_from(read.0) {
-            let (kind, mode) = kind_columns(item.kind);
-            let mut rows = conn
-                .query(
-                    "UPDATE items SET starts_at = ?1, ends_at = ?2, kind = ?3, transport_mode = ?4,
-                         title = ?5, place_id = ?6, version = version + 1
-                     WHERE id = ?7 AND trip_id = ?8 AND version = ?9 RETURNING version",
-                    (
-                        item.slot.start().to_string(),
-                        item.slot.end().to_string(),
-                        kind,
-                        mode,
-                        item.title.as_str(),
-                        place_value(item.place),
-                        id.0.get(),
-                        trip.0.get(),
-                        read,
-                    ),
-                )
-                .await?;
-            if let Some(row) = rows.next().await? {
-                return Ok(Update::Done(Version(row.get(0)?)));
-            }
+        if let Some(version) = write_if_current(&conn, trip, id, read_version, item).await? {
+            return Ok(Update::Done(version));
         }
         let mut rows = conn
             .query(
@@ -213,6 +192,41 @@ impl Store {
             Some(row) => Update::Stale(Version(row.get(0)?)),
             None => Update::Missing,
         })
+    }
+}
+
+async fn write_if_current(
+    conn: &Connection,
+    trip: TripId,
+    id: ItemId,
+    read_version: Version,
+    item: &Item,
+) -> Result<Option<Version>, StoreError> {
+    let Ok(read_version) = i64::try_from(read_version.0) else {
+        return Ok(None);
+    };
+    let (kind, mode) = kind_columns(item.kind);
+    let mut rows = conn
+        .query(
+            "UPDATE items SET starts_at = ?1, ends_at = ?2, kind = ?3, transport_mode = ?4,
+                 title = ?5, place_id = ?6, version = version + 1
+             WHERE id = ?7 AND trip_id = ?8 AND version = ?9 RETURNING version",
+            (
+                item.slot.start().to_string(),
+                item.slot.end().to_string(),
+                kind,
+                mode,
+                item.title.as_str(),
+                place_value(item.place),
+                id.0.get(),
+                trip.0.get(),
+                read_version,
+            ),
+        )
+        .await?;
+    match rows.next().await? {
+        Some(row) => Ok(Some(Version(row.get(0)?))),
+        None => Ok(None),
     }
 }
 
