@@ -181,11 +181,11 @@ impl Trip {
             start,
             length,
         };
-        trip.end()?;
+        trip.end_exclusive()?;
         Ok(trip)
     }
 
-    fn end(&self) -> Result<DateTime, PlanError> {
+    fn end_exclusive(&self) -> Result<DateTime, PlanError> {
         self.start
             .checked_add(Span::new().days(self.length.days()))
             .map(|d| d.to_datetime(Time::midnight()))
@@ -196,7 +196,7 @@ impl Trip {
         if end <= start {
             return Err(PlanError::EmptySlot);
         }
-        if start < self.start.to_datetime(Time::midnight()) || end > self.end()? {
+        if start < self.start.to_datetime(Time::midnight()) || end > self.end_exclusive()? {
             return Err(PlanError::SlotOutOfTrip);
         }
         Ok(Slot { start, end })
