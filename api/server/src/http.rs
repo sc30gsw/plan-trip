@@ -16,7 +16,7 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use crate::store::{Store, StoreError, Stored, Update};
+use plan_trip_store::{Store, StoreError, Stored, Update};
 
 pub fn router(store: Store) -> Router {
     let (router, api) = OpenApiRouter::new()

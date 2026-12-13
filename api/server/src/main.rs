@@ -1,4 +1,5 @@
-use plan_trip_server::{http, store::Store};
+use plan_trip_server::http;
+use plan_trip_store::Store;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

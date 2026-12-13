@@ -1457,13 +1457,22 @@ dependencies = [
  "http-body-util",
  "jiff",
  "plan-trip-domain",
+ "plan-trip-store",
  "serde",
  "serde_json",
  "tokio",
  "tower",
- "turso",
  "utoipa",
  "utoipa-axum",
+]
+
+[[package]]
+name = "plan-trip-store"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "plan-trip-domain",
+ "turso",
 ]
 
 [[package]]

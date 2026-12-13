@@ -5,7 +5,7 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use plan_trip_server::http::router;
-use plan_trip_server::store::Store;
+use plan_trip_store::Store;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
