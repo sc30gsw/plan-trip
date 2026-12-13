@@ -1,5 +1,3 @@
-//! Executable specification. Each test carries one behavior ID.
-//! `scripts/gen-spec.sh` builds docs/spec.md from the `/// B-` and `/// P-` lines below.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
@@ -12,7 +10,6 @@ fn uid(n: u64) -> UserId {
 fn pid(n: u64) -> PlaceId {
     PlaceId(NonZeroU64::new(n).unwrap())
 }
-/// 2026-12-24 から3日間。期間は 12-24 00:00 から 12-27 00:00 まで。
 fn christmas_trip() -> Trip {
     Trip::new(
         Title::new("京都").unwrap(),

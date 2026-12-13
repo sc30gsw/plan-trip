@@ -167,7 +167,6 @@ impl Title {
     }
 }
 
-/// A trip in Japan local time; no time zone is stored.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Trip {
     pub title: Title,
@@ -186,7 +185,6 @@ impl Trip {
         Ok(trip)
     }
 
-    /// Midnight after the last day.
     fn end(&self) -> Result<DateTime, PlanError> {
         self.start
             .checked_add(Span::new().days(self.length.days()))
@@ -194,7 +192,6 @@ impl Trip {
             .map_err(|_| PlanError::DateOutOfRange)
     }
 
-    /// The only way to make a `Slot`: `start < end`, both within the trip.
     pub fn slot(&self, start: DateTime, end: DateTime) -> Result<Slot, PlanError> {
         if end <= start {
             return Err(PlanError::EmptySlot);
@@ -206,7 +203,6 @@ impl Trip {
     }
 }
 
-/// When an item happens. Items may overlap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Slot {
     start: DateTime,
@@ -353,7 +349,6 @@ pub fn rank(
     Ok(pairs.into_iter().map(|(c, _)| c).collect())
 }
 
-/// Turns a recommended candidate into a plan item at `slot`.
 pub fn adopt(candidate: &Candidate, slot: Slot) -> Item {
     Item {
         slot,

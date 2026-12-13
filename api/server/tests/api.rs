@@ -31,7 +31,6 @@ async fn send(app: &Router, method: &str, uri: &str, body: Option<Value>) -> (St
     (status, json)
 }
 
-/// Creates a 3-day trip from 2026-12-24 and returns its id.
 async fn christmas_trip(app: &Router) -> u64 {
     let (status, trip) = send(
         app,

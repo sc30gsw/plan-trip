@@ -1,5 +1,3 @@
-//! Axum handlers, wire types and the OpenAPI document. No authentication yet.
-
 use std::num::NonZeroU64;
 
 use axum::extract::rejection::JsonRejection;

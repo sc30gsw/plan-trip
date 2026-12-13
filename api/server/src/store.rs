@@ -1,5 +1,3 @@
-//! The only code that touches turso. Maps rows to domain types and back.
-
 use std::num::NonZeroU64;
 
 use jiff::civil::{Date, DateTime};
@@ -46,7 +44,6 @@ pub enum Update {
 #[derive(Debug)]
 pub enum StoreError {
     Db(turso::Error),
-    /// A stored value no longer parses into its domain type.
     BadRow(&'static str),
 }
 
@@ -62,7 +59,6 @@ pub struct Store {
 }
 
 impl Store {
-    /// Opens a local database file (or `:memory:`) and creates missing tables.
     pub async fn open(path: &str) -> turso::Result<Self> {
         let db = Builder::new_local(path).build().await?;
         db.connect()?.execute_batch(SCHEMA).await?;
@@ -122,7 +118,6 @@ impl Store {
         }))
     }
 
-    /// Items of `trip`, ordered by start time, then id.
     pub async fn items(
         &self,
         trip: &Stored<TripId, Trip>,
@@ -176,7 +171,6 @@ impl Store {
         })
     }
 
-    /// Compare-and-set on `version`: writes only when the row still has `read`.
     pub async fn update_item(
         &self,
         trip: TripId,
@@ -185,7 +179,6 @@ impl Store {
         item: &Item,
     ) -> Result<Update, StoreError> {
         let conn = self.conn()?;
-        // A version past i64::MAX matches no row, so it skips straight to the conflict lookup.
         if let Ok(read) = i64::try_from(read.0) {
             let (kind, mode) = kind_columns(item.kind);
             let mut rows = conn
