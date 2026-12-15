@@ -58,7 +58,6 @@ pub struct TripWithItems {
     pub items: Vec<ItemBody>,
 }
 
-/// Date-times are Japan local time with no offset, such as `2026-12-24T09:00:00`.
 #[derive(Deserialize, ToSchema)]
 pub struct NewItem {
     #[schema(example = "2026-12-24T09:00:00")]
@@ -74,7 +73,6 @@ pub struct NewItem {
 pub struct ItemUpdate {
     #[serde(flatten)]
     pub item: NewItem,
-    /// The version the client read.
     pub version: u64,
 }
 

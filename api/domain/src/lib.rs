@@ -1,5 +1,3 @@
-//! Domain model for plan-trip. No I/O, no HTTP, no database.
-
 use std::num::NonZeroU64;
 
 use jiff::Span;
@@ -54,7 +52,6 @@ pub enum MemberError {
     NotMember,
 }
 
-/// Members of one trip. Invariant: at least one Owner.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Members(Vec<Member>);
 
@@ -103,7 +100,6 @@ impl Members {
     }
 }
 
-/// Number of days in a trip: 1..=MAX_TRIP_DAYS.
 pub const MAX_TRIP_DAYS: u16 = 60;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -141,7 +137,6 @@ pub enum TransportMode {
     Ferry,
 }
 
-/// What a plan item is. Closed set; external bookings are a separate entity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemKind {
     Activity,
@@ -226,7 +221,6 @@ pub struct Item {
     pub place: Option<PlaceId>,
 }
 
-/// Row version for optimistic concurrency.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Version(pub u64);
 
@@ -249,7 +243,6 @@ impl<T> Versioned<T> {
         }
     }
 
-    /// Applies `value` only when `expected` equals the current version.
     pub fn update(&mut self, expected: Version, value: T) -> Result<Version, Conflict> {
         if expected != self.version {
             return Err(Conflict {
@@ -262,7 +255,6 @@ impl<T> Versioned<T> {
     }
 }
 
-/// JIS X 0401 prefecture code, 1..=47. The catalog covers Japan only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Prefecture(u8);
 
@@ -311,10 +303,8 @@ pub struct Preference {
     pub interests: Vec<String>,
 }
 
-/// Upper bound of options sent to one Jev Choice call. Conservative: the documented limit is unverified.
 pub const MAX_CHOICES: usize = 8;
 
-/// Keeps candidates in `prefecture`, in catalog order, at most MAX_CHOICES.
 pub fn shortlist(catalog: &[Candidate], prefecture: Prefecture) -> Vec<Candidate> {
     catalog
         .iter()
@@ -330,7 +320,6 @@ pub enum RankError {
     NotAProbability,
 }
 
-/// Orders candidates by Jev Choice probability, highest first; ties by PlaceId ascending.
 pub fn rank(
     candidates: Vec<Candidate>,
     probabilities: &[f64],
