@@ -56,6 +56,8 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
+| PR の検証結果 | [`scripts/pr-evidence/main.mjs`](scripts/pr-evidence/main.mjs) が生成し、PR 本文の `## Verification` に書く。画像と動画は `pr-evidence` ブランチに置く。手順は [`.claude/skills/pr-evidence/SKILL.md`](.claude/skills/pr-evidence/SKILL.md)。 |
+| 状態遷移図の設定 | `spec/tla/*.chart.cfg`（図用の小さい範囲）と `spec/tla/*.view.ts`（表示ラベル） |
 
 ## フロントエンド（Solid 2）
 

@@ -105,3 +105,9 @@ Also:
   in the repository.
 
 <!-- END solid-2.0-primer -->
+
+## Pull requests
+
+After opening a PR or pushing to one, run the `pr-evidence` skill
+(`.claude/skills/pr-evidence/SKILL.md`). It writes the PR's `## Verification`
+section from real runs. Do not write that section by hand.
