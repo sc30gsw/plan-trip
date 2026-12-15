@@ -116,9 +116,14 @@ ael.Component("web") {
 
 ael.Component("formal_models") {
     title = "Formal models and spec tooling"
-    statement = "TLA+ models under spec/tla checked with TLC by spec/tla/check.sh, and scripts/gen-spec.sh, which builds docs/spec.md from behavior IDs."
+    statement = "TLA+ models under spec/tla checked with TLC by spec/tla/check.sh, and scripts/check-spec.sh, which fails when a docs/spec.md row and its check disagree."
     description = "AEL does not index .tla or .sh files, so this component has no owns glob; its model is bound as a verifier file."
     preserves = [ref.invariant("no_lost_update")]
+}
+
+ael.Component("lint") {
+    title = "Source lint"
+    statement = "Checks that sources follow no_comments: a Rust binary built on the Rust lexer, and an oxlint rule for TypeScript."
 }
 
 # ---------------------------------------------------------------- assumptions
@@ -231,10 +236,24 @@ ael.Decision("single_container_deploy") {
 
 ael.Decision("executable_specs") {
     title = "Executable specifications and formal models"
-    statement = "Behaviors are tests with IDs (B-, P-) and invariants are TLA+ models (F-); docs/spec.md is generated from them and CI fails when it is stale."
+    statement = "Behaviors are tests with IDs (B-, P-) and invariants are TLA+ models (F-); docs/spec.md holds the text of each ID and names its check, and CI fails when a row names a missing check or a check has no row."
     rationale = "A spec that runs cannot drift silently; mutation testing proves each check can fail."
     governs = [ref.component("domain"), ref.component("formal_models")]
-    rejected_alternatives = { gherkin = "A .feature layer adds step definitions between the spec and the test, one more place to drift." }
+    rejected_alternatives = {
+        gherkin = "A .feature layer adds step definitions between the spec and the test, one more place to drift."
+        doc_comment_spec = "Spec text in doc comments above each test is a comment, which no_comments forbids."
+    }
+}
+
+ael.Decision("no_comments") {
+    title = "No comments in source"
+    statement = "Rust and TypeScript sources carry no comments, doc comments included; the only exception is the // @ael-label marker. CI fails on any other comment."
+    rationale = "Code is merged without humans reading it. Intent lives in names and types, behavior in docs/spec.md, design in this file, and history in commits, which agents read; a comment repeats one of these and drifts from it."
+    governs = [ref.component("domain"), ref.component("http_api"), ref.component("store"), ref.component("web"), ref.component("lint")]
+    rejected_alternatives = {
+        comments_by_review = "Asking reviewers to catch comments is not deterministic."
+        doc_comments_for_openapi = "Field names, types and schema examples already describe the API."
+    }
 }
 
 # ---------------------------------------------------------------- bindings
@@ -263,6 +282,13 @@ impl.Bind(ref.component("web")) {
         impl.glob("src/**", "Solid 2.0 app source.")
         impl.glob("vite.config.ts", "Vite build config.")
         impl.glob("oxlint.config.ts", "Lint config for the app.")
+    ]
+}
+
+impl.Bind(ref.component("lint")) {
+    owns = [
+        impl.glob("api/lint/**", "Rust comment checker.")
+        impl.glob("lint/**", "oxlint comment rule and its config.")
     ]
 }
 
