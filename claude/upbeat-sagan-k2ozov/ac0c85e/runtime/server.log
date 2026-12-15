@@ -1,0 +1,8 @@
+
+  VITE v8.4.2  ready in 1973 ms
+
+  ➜  Local:   http://localhost:4173/
+  ➜  Network: use --host to expose
+  ➜  Solid diagnostics: http://localhost:4173/__solid/diagnostics (GET status; POST {"method":"begin"|"end"|"whyDidRun"|"costs"})
+  ➜  Agent skills: node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md, node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md
+2:17:39 PM [vite] (ssr) connected.

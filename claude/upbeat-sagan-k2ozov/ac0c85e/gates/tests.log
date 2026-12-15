@@ -1,0 +1,35 @@
+   Compiling plan-trip-domain v0.0.0 (/home/user/plan-trip/api/domain)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.81s
+     Running unittests src/lib.rs (target/debug/deps/plan_trip_domain-cddc437145754a6c)
+
+running 21 tests
+test spec::b001_owner_can_do_everything ... ok
+test spec::b004_creator_is_owner ... ok
+test spec::b005_last_owner_is_kept ... ok
+test spec::b003_viewer_views_only ... ok
+test spec::b002_editor_edits_plan_only ... ok
+test spec::b007_invite_adds_member_with_role ... ok
+test spec::b006_second_owner_allows_demotion ... ok
+test spec::b009_item_day_within_trip ... ok
+test spec::b008_trip_length_bounds ... ok
+test spec::b011_update_with_current_version ... ok
+test spec::b010_title_not_blank ... ok
+test spec::b012_stale_update_conflicts ... ok
+test spec::b013_japan_only ... ok
+test spec::b015_rank_by_probability_then_id ... ok
+test spec::b016_rank_rejects_length_mismatch ... ok
+test spec::b014_shortlist_filters_and_caps ... ok
+test spec::b018_adopt_candidate ... ok
+test spec::b017_rank_rejects_non_probability ... ok
+test spec::p002_rank_is_permutation ... ok
+test spec::p001_version_counts_accepted_updates ... ok
+test spec::p003_rank_is_sorted ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests plan_trip_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,7 @@
+rustfmt	0	0
+clippy	0	4
+tests	0	3
+mutants	0	25
+tla	0	2
+spec-freshness	0	0
+ael	1	2

@@ -1,0 +1,47 @@
+ael check: 28 entities | 0 active changes | 11 errors, 0 warnings
+coverage:  44/60 public source symbols covered by component ownership or explicit anchors (73%)
+verified by: 12/12 anchors resolved (not executed; run your test suite)
+  [ERROR] bind/unowned-file: source file `oxlint.config.ts` has no component ownership glob (pure re-export/barrel file with no concrete declarations; exclude via `[ael] ignore` in `.ael/kcl.mod` if intentional) (oxlint.config.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `scripts/pr-evidence/main.mjs` has no component ownership glob (scripts/pr-evidence/main.mjs:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `scripts/pr-evidence/scenario.mjs` has no component ownership glob (scripts/pr-evidence/scenario.mjs:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `spec/tla/OptimisticLock.view.ts` has no component ownership glob (spec/tla/OptimisticLock.view.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/App.tsx` has no component ownership glob (src/App.tsx:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/Document.tsx` has no component ownership glob (src/Document.tsx:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/recommendation/RecommendationSection.tsx` has no component ownership glob (src/recommendation/RecommendationSection.tsx:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/recommendation/offers.ts` has no component ownership glob (src/recommendation/offers.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/recommendation/paths.ts` has no component ownership glob (src/recommendation/paths.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `src/recommendation/types.ts` has no component ownership glob (src/recommendation/types.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
+  [ERROR] bind/unowned-file: source file `vite.config.ts` has no component ownership glob (pure re-export/barrel file with no concrete declarations; exclude via `[ael] ignore` in `.ael/kcl.mod` if intentional) (vite.config.ts:1)
+    fix_in_code: Assign the source file to an owning `impl.Bind(ref.component("<id>")) { owns = [impl.glob("...")] }` glob or move the file inside an existing component's owned paths.
+    escalate_hint: Escalate to an architect if a new component or `[ael] ignore` pattern in `.ael/kcl.mod` is required.
+    doc: ael doc bind/unowned-file
