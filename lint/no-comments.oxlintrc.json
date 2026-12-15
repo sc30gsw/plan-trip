@@ -1,0 +1,5 @@
+{
+  "jsPlugins": ["./no-comments.js"],
+  "categories": { "correctness": "off" },
+  "rules": { "plan-trip/no-comments": "error" }
+}
