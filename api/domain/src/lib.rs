@@ -1,6 +1,7 @@
-//! Domain model for plan-trip. No I/O, no HTTP, no database.
-
 use std::num::NonZeroU64;
+
+use jiff::Span;
+use jiff::civil::{Date, DateTime, Time};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct UserId(pub NonZeroU64);
@@ -51,7 +52,6 @@ pub enum MemberError {
     NotMember,
 }
 
-/// Members of one trip. Invariant: at least one Owner.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Members(Vec<Member>);
 
@@ -100,7 +100,6 @@ impl Members {
     }
 }
 
-/// Number of days in a trip: 1..=MAX_TRIP_DAYS.
 pub const MAX_TRIP_DAYS: u16 = 60;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,8 +108,10 @@ pub struct TripLength(u16);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlanError {
     InvalidLength,
-    DayOutOfRange,
     EmptyTitle,
+    DateOutOfRange,
+    EmptySlot,
+    SlotOutOfTrip,
 }
 
 impl TripLength {
@@ -122,23 +123,6 @@ impl TripLength {
         }
     }
     pub const fn days(self) -> u16 {
-        self.0
-    }
-    /// Day index is 0-based and must be below the trip length.
-    pub fn day(self, index: u16) -> Result<DayIndex, PlanError> {
-        if index < self.0 {
-            Ok(DayIndex(index))
-        } else {
-            Err(PlanError::DayOutOfRange)
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct DayIndex(u16);
-
-impl DayIndex {
-    pub const fn get(self) -> u16 {
         self.0
     }
 }
@@ -153,7 +137,6 @@ pub enum TransportMode {
     Ferry,
 }
 
-/// What a plan item is. Closed set; external bookings are a separate entity.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ItemKind {
     Activity,
@@ -180,14 +163,64 @@ impl Title {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Trip {
+    pub title: Title,
+    pub start: Date,
+    pub length: TripLength,
+}
+
+impl Trip {
+    pub fn new(title: Title, start: Date, length: TripLength) -> Result<Self, PlanError> {
+        let trip = Self {
+            title,
+            start,
+            length,
+        };
+        trip.end_exclusive()?;
+        Ok(trip)
+    }
+
+    fn end_exclusive(&self) -> Result<DateTime, PlanError> {
+        self.start
+            .checked_add(Span::new().days(self.length.days()))
+            .map(|d| d.to_datetime(Time::midnight()))
+            .map_err(|_| PlanError::DateOutOfRange)
+    }
+
+    pub fn slot(&self, start: DateTime, end: DateTime) -> Result<Slot, PlanError> {
+        if end <= start {
+            return Err(PlanError::EmptySlot);
+        }
+        if start < self.start.to_datetime(Time::midnight()) || end > self.end_exclusive()? {
+            return Err(PlanError::SlotOutOfTrip);
+        }
+        Ok(Slot { start, end })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slot {
+    start: DateTime,
+    end: DateTime,
+}
+
+impl Slot {
+    pub const fn start(self) -> DateTime {
+        self.start
+    }
+    pub const fn end(self) -> DateTime {
+        self.end
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
-    pub day: DayIndex,
+    pub slot: Slot,
     pub kind: ItemKind,
     pub title: Title,
     pub place: Option<PlaceId>,
 }
 
-/// Row version for optimistic concurrency.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Version(pub u64);
 
@@ -210,7 +243,6 @@ impl<T> Versioned<T> {
         }
     }
 
-    /// Applies `value` only when `expected` equals the current version.
     pub fn update(&mut self, expected: Version, value: T) -> Result<Version, Conflict> {
         if expected != self.version {
             return Err(Conflict {
@@ -223,7 +255,6 @@ impl<T> Versioned<T> {
     }
 }
 
-/// JIS X 0401 prefecture code, 1..=47. The catalog covers Japan only.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Prefecture(u8);
 
@@ -272,10 +303,8 @@ pub struct Preference {
     pub interests: Vec<String>,
 }
 
-/// Upper bound of options sent to one Jev Choice call. Conservative: the documented limit is unverified.
 pub const MAX_CHOICES: usize = 8;
 
-/// Keeps candidates in `prefecture`, in catalog order, at most MAX_CHOICES.
 pub fn shortlist(catalog: &[Candidate], prefecture: Prefecture) -> Vec<Candidate> {
     catalog
         .iter()
@@ -291,7 +320,6 @@ pub enum RankError {
     NotAProbability,
 }
 
-/// Orders candidates by Jev Choice probability, highest first; ties by PlaceId ascending.
 pub fn rank(
     candidates: Vec<Candidate>,
     probabilities: &[f64],
@@ -310,10 +338,9 @@ pub fn rank(
     Ok(pairs.into_iter().map(|(c, _)| c).collect())
 }
 
-/// Turns a recommended candidate into a plan item on `day`.
-pub fn adopt(candidate: &Candidate, day: DayIndex) -> Item {
+pub fn adopt(candidate: &Candidate, slot: Slot) -> Item {
     Item {
-        day,
+        slot,
         kind: candidate.kind,
         title: candidate.title.clone(),
         place: Some(candidate.id),

@@ -1,0 +1,17 @@
+[package]
+name = "plan-trip-lint"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "no-comments"
+path = "src/main.rs"
+
+[dependencies]
+ra-ap-rustc_lexer = "0.180"
