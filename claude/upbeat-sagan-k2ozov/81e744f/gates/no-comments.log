@@ -1,0 +1,4 @@
+Failed to parse oxlint configuration file.
+
+  x Failed to parse config /home/user/plan-trip/api/lint/no-comments.oxlintrc.json with error Os { code: 2, kind: NotFound, message: "No such file or directory" }
+

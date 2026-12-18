@@ -1,0 +1,4 @@
+    Checking plan-trip-domain v0.0.0 (/home/user/plan-trip/api/domain)
+    Checking plan-trip-store v0.0.0 (/home/user/plan-trip/api/store)
+    Checking plan-trip-server v0.0.0 (/home/user/plan-trip/api/server)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s
