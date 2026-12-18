@@ -1,5 +1,3 @@
-// Runtime evidence steps. Each step acts like a user, then asserts what the user sees.
-// The runner screenshots the page after every step, pass or fail.
 import { expect } from "@playwright/test";
 
 export const steps = [

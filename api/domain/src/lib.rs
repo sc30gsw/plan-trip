@@ -349,3 +349,6 @@ pub fn adopt(candidate: &Candidate, slot: Slot) -> Item {
 
 #[cfg(test)]
 mod spec;
+
+#[cfg(kani)]
+mod proofs;

@@ -19,6 +19,10 @@ jobs:
           rustup default 1.97.0
       - name: cargo-mutants
         run: cargo install --locked cargo-mutants@27.1.0
+      - name: Kani 0.68.0
+        run: |
+          cargo install --locked kani-verifier@0.68.0
+          cargo kani setup
       - name: AEL
         run: npm install -g @0xff-ai/ael@0.2.0
       - name: TLA+ tools v1.7.4

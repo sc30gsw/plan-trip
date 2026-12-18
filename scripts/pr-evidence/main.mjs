@@ -1,7 +1,3 @@
-#!/usr/bin/env node
-// Collects verification evidence for a PR and renders it as one PR body section.
-// Usage: node scripts/pr-evidence/main.mjs [--only gates,charts,runtime] [--out DIR] [--publish [--pr N]]
-// See .claude/skills/pr-evidence/SKILL.md.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -37,7 +33,6 @@ const run = (cmd, a, opts = {}) =>
     child.on("exit", (code) => resolve(code ?? 1));
   });
 
-// One row per check: { section, name, outcome: "pass" | "fail" | "missing", seconds?, log?, image?, detail? }
 const checks = [];
 const charts = [];
 let video;
@@ -252,7 +247,6 @@ function gh(endpoint, jq) {
   return r.stdout.trim();
 }
 
-// Writes every file under `out` to `<prefix>/` on the evidence branch without touching the checkout.
 function commitEvidence(prefix) {
   const fetched = spawnSync("git", ["fetch", "-q", "origin", EVIDENCE_BRANCH], { cwd: root }).status === 0;
   const parent = fetched ? git("rev-parse", "FETCH_HEAD") : null;

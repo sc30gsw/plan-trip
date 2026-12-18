@@ -54,6 +54,7 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 仕様書（正本） | [`docs/spec.md`](docs/spec.md)。`scripts/check-spec.sh` が検査との対応を確かめる。 |
 | 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs) |
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
+| 実装の形式検証（Kani） | [`api/domain/src/proofs.rs`](api/domain/src/proofs.rs)。`cargo kani -p plan-trip-domain` で検査する。 |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | コメント禁止の検査 | Rust は [`api/lint`](api/lint)、TypeScript は [`lint/no-comments.js`](lint/no-comments.js)。`// @ael-label` だけを許す。 |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
