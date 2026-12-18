@@ -9,5 +9,8 @@ publish = false
 [lints]
 workspace = true
 
+[dependencies]
+jiff = { version = "1", default-features = false, features = ["std"] }
+
 [dev-dependencies]
 proptest = "1"

@@ -5,4 +5,5 @@ dist
 /spec/tla/*_TTrace_*
 /spec/tla/states/
 /spec/tla/tla2tools.jar
+plan-trip.db*
 /.pr-evidence/

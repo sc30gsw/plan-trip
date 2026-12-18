@@ -1,0 +1,15 @@
+[package]
+name = "plan-trip-store"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+jiff = { version = "1", default-features = false, features = ["std"] }
+plan-trip-domain = { version = "0.0.0", path = "../domain" }
+turso = { version = "0.8", default-features = false }

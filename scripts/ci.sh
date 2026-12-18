@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every CI gate. Run the same command locally: scripts/ci.sh
-# Needs: cargo (1.97+ with clippy, rustfmt), cargo-mutants, java, ael, and TLA2TOOLS_JAR or spec/tla/tla2tools.jar.
+# Needs: cargo (1.97+ with clippy, rustfmt), cargo-mutants, node with npm ci done, java, ael, and TLA2TOOLS_JAR or spec/tla/tla2tools.jar.
 # Runs every gate and exits 1 if any failed.
 # With CI_LOG_DIR set, writes each gate's output to $CI_LOG_DIR/<gate>.log
 # and one "<gate><TAB><exit code><TAB><seconds>" line per gate to $CI_LOG_DIR/status.tsv.
@@ -30,13 +30,18 @@ step() {
 }
 
 in_api() { cd api && "$@"; }
+no_comments() {
+  in_api cargo run -q --locked -p plan-trip-lint -- . &&
+    npx --no-install oxlint -c lint/no-comments.oxlintrc.json src vite.config.ts oxlint.config.ts lint
+}
 
-step rustfmt        in_api cargo fmt --check
-step clippy         in_api cargo clippy --all-targets --locked -- -D warnings
-step tests          in_api cargo test --locked
-step mutants        in_api cargo mutants --no-shuffle --in-place
-step tla            spec/tla/check.sh "${TLA2TOOLS_JAR:-spec/tla/tla2tools.jar}"
-step spec-freshness scripts/gen-spec.sh --check
-step ael            ael check --strict
+step no-comments no_comments
+step rustfmt     in_api cargo fmt --check
+step clippy      in_api cargo clippy --all-targets --locked -- -D warnings
+step tests       in_api cargo test --locked
+step mutants     in_api cargo mutants --no-shuffle --in-place
+step tla         spec/tla/check.sh "${TLA2TOOLS_JAR:-spec/tla/tla2tools.jar}"
+step spec        scripts/check-spec.sh
+step ael         ael check --strict
 
 exit "$failed"
