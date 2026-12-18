@@ -31,7 +31,7 @@ step() {
 
 in_api() { cd api && "$@"; }
 no_comments() {
-  in_api cargo run -q --locked -p plan-trip-lint -- . &&
+  (in_api cargo run -q --locked -p plan-trip-lint -- .) &&
     npx --no-install oxlint -c lint/no-comments.oxlintrc.json src vite.config.ts oxlint.config.ts lint scripts/pr-evidence spec/tla
 }
 
