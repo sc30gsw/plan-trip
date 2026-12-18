@@ -1,0 +1,3 @@
+ael check: 31 entities | 0 active changes | 0 errors, 0 warnings
+coverage:  88/88 public source symbols covered by component ownership or explicit anchors (100%)
+verified by: 12/12 anchors resolved (not executed; run your test suite)
