@@ -1,0 +1,10 @@
+no-comments	0	1
+rustfmt	0	0
+clippy	0	20
+tests	0	14
+mutants	0	247
+kani	0	250
+tla	0	1
+spec	0	1
+e2e	0	4
+ael	0	0
