@@ -36,3 +36,14 @@
 | --- | --- | --- |
 | F-001 | 複数の Editor が同時に更新しても、受理された更新はすべて直前の version を元にしている（更新が黙って消えない）。 | `spec/tla/check.sh` の `NoLostUpdate` |
 | F-002 | version は受理された更新の数と常に等しい。 | `spec/tla/check.sh` の `VersionCountsWrites` |
+
+## 実装の形式検証（K）
+
+Kani で `api/domain` の実装そのものを、入力のすべての値について検査する。
+
+| ID | 性質 | 検査 |
+| --- | --- | --- |
+| K-001 | どの役割でも、許される操作があれば閲覧も許される。Owner はすべて、Viewer は閲覧だけが許される。 | `cargo kani --harness k001_role_permissions_nest` |
+| K-002 | version が `u64::MAX` 未満なら、更新は読んだ version と現在の version が等しいときだけ受理され、version は1増える。拒否されたときは値も version も変わらない。 | `cargo kani --harness k002_update_accepts_only_current_version` |
+| K-003 | Owner が1人以上いる3人以下の旅行で、どのメンバーの権限を変えても Owner は1人以上残る。拒否されたときはメンバーが変わらない。 | `cargo kani --harness k003_set_role_keeps_an_owner` |
+| K-004 | Owner が1人以上いる3人以下の旅行で、どのメンバーを削除しても Owner は1人以上残る。拒否されたときはメンバーが変わらない。 | `cargo kani --harness k004_remove_keeps_an_owner` |

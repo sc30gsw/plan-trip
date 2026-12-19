@@ -7,12 +7,16 @@
     "dev": "vite",
     "build": "vite build",
     "serve": "vite preview",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "test:e2e": "e2e run"
   },
   "license": "MIT",
   "devDependencies": {
+    "@e2e-dev/core": "^0.26.1",
+    "@e2e-dev/web": "^0.17.2",
     "@solidjs/diagnostics": "^2.0.0",
     "@solidjs/vite-plugin": "^3.0.0",
+    "e2e": "^0.26.1",
     "eslint-plugin-solid": "~0.20.0",
     "oxlint": "~1.92.0",
     "typescript": "^7.0.2",
