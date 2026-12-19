@@ -35,7 +35,6 @@ const run = (cmd, a, opts = {}) =>
 
 const checks = [];
 const charts = [];
-let video;
 
 if (kinds.has("gates")) await collectGates();
 if (kinds.has("charts")) await collectCharts();
@@ -97,77 +96,41 @@ function findStatechart() {
 async function collectRuntime() {
   const dir = path.join(out, "runtime");
   fs.mkdirSync(dir, { recursive: true });
-  const port = 4173;
-  const server = spawn(path.join(root, "node_modules/.bin/vite"), ["--port", String(port), "--strictPort"], {
-    cwd: root,
-    detached: true,
-    stdio: ["ignore", fs.openSync(path.join(dir, "server.log"), "w"), fs.openSync(path.join(dir, "server.log"), "a")],
+  const report = path.join(root, ".e2e/report.json");
+  fs.rmSync(report, { force: true });
+  await run(path.join(root, "node_modules/.bin/e2e"), ["run", "--video", "on", "--retries", "0"], {
+    stdio: ["ignore", fs.openSync(path.join(dir, "e2e.log"), "w"), "inherit"],
   });
-  const baseUrl = `http://localhost:${port}/`;
-  let browser;
-  try {
-    await waitForHttp(baseUrl, 60_000);
-    const { chromium } = await import("@playwright/test");
-    const { steps } = await import("./scenario.mjs");
-    browser = await chromium.launch();
-    const context = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
-      recordVideo: { dir, size: { width: 1280, height: 800 } },
+  if (!fs.existsSync(report)) {
+    checks.push({ section: "e2e", name: "実行", outcome: "fail", detail: "e2e が report.json を書かなかった", log: "runtime/e2e.log" });
+    return;
+  }
+  const { run: result } = JSON.parse(fs.readFileSync(report, "utf8"));
+  for (const [i, test] of result.results.entries()) {
+    const attempt = test.attempts.at(-1);
+    const keep = (kind, ext) => {
+      const artifact = attempt?.artifacts?.findLast((a) => a.kind === kind);
+      if (!artifact) return undefined;
+      const rel = `runtime/${String(i + 1).padStart(2, "0")}.${ext}`;
+      fs.copyFileSync(path.join(root, ".e2e/results", artifact.path), path.join(out, rel));
+      return rel;
+    };
+    const error = test.error ?? attempt?.error;
+    checks.push({
+      section: "e2e",
+      name: `${test.file} > ${test.titlePath.join(" > ")}`,
+      outcome: test.status === "passed" ? "pass" : test.status === "skipped" ? "missing" : "fail",
+      seconds: attempt ? String(Math.round(attempt.durationMs / 1000)) : undefined,
+      detail: error ? [error.code, error.message].filter(Boolean).join(": ").split("\n")[0] : undefined,
+      image: keep("screenshot", "png"),
+      video: keep("video", "webm"),
+      log: test.status === "passed" ? undefined : "runtime/e2e.log",
     });
-    const page = await context.newPage();
-    let failed = false;
-    for (const [i, step] of steps.entries()) {
-      const image = `runtime/${String(i + 1).padStart(2, "0")}.png`;
-      if (failed) {
-        checks.push({ section: "動作確認", name: step.name, outcome: "missing", detail: "前の手順が失敗したので実行していない" });
-        continue;
-      }
-      const started = Date.now();
-      try {
-        await step.run(page, baseUrl);
-        checks.push({ section: "動作確認", name: step.name, outcome: "pass", seconds: secondsSince(started), image });
-      } catch (error) {
-        failed = true;
-        checks.push({ section: "動作確認", name: step.name, outcome: "fail", seconds: secondsSince(started), image, detail: firstLine(error) });
-      }
-      await page.screenshot({ path: path.join(out, image), animations: "disabled" });
-    }
-    await context.close();
-    const recorded = await page.video()?.path();
-    if (recorded) {
-      fs.renameSync(recorded, path.join(dir, "video.webm"));
-      video = "runtime/video.webm";
-    }
-  } catch (error) {
-    checks.push({ section: "動作確認", name: "起動", outcome: "fail", detail: firstLine(error), log: "runtime/server.log" });
-  } finally {
-    await browser?.close();
-    try {
-      process.kill(-server.pid);
-    } catch {}
   }
-}
-
-async function waitForHttp(url, timeout) {
-  const deadline = Date.now() + timeout;
-  while (Date.now() < deadline) {
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`${url} が ${timeout / 1000} 秒以内に応答しなかった`);
 }
 
 function outcomeOf(code) {
   return code === 0 ? "pass" : code === 127 ? "missing" : "fail";
-}
-function secondsSince(t) {
-  return String(Math.round((Date.now() - t) / 1000));
-}
-function firstLine(error) {
-  const lines = String(error?.message ?? error).replace(/\x1b\[[0-9;]*m/g, "").split("\n");
-  return [lines[0], ...lines.filter((l) => /^(Expected|Received)/.test(l.trim())).map((l) => l.trim())].join(" / ");
 }
 
 function render(url, withLogs = true) {
@@ -187,11 +150,14 @@ function render(url, withLogs = true) {
     lines.push("", "<details><summary>TLC の結果</summary>", "", readText(path.join(out, chart.rel, "report.md")), "", "</details>");
   }
 
-  const shots = checks.filter((c) => c.image);
+  const shots = checks.filter((c) => c.image || c.video);
   if (shots.length) {
-    lines.push("", "### 動作確認の画面", "");
-    for (const [i, c] of shots.entries()) lines.push(`**${i + 1}. ${c.name}**（${MARK[c.outcome]}）`, "", `<img src="${url(c.image)}" width="640">`, "");
-    if (video) lines.push(`[操作の録画（webm）](${url(video)})`);
+    lines.push("", "### e2e の画面と録画", "");
+    for (const [i, c] of shots.entries()) {
+      lines.push(`**${i + 1}. ${c.name}**（${MARK[c.outcome]}）`, "");
+      if (c.image) lines.push(`<img src="${url(c.image)}" width="640">`, "");
+      if (c.video) lines.push(`[録画（webm）](${url(c.video)})`, "");
+    }
   }
 
   const logs = checks.filter((c) => c.log && fs.existsSync(path.join(out, c.log)));

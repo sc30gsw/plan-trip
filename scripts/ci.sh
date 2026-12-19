@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every CI gate. Run the same command locally: scripts/ci.sh
-# Needs: cargo (1.97+ with clippy, rustfmt), cargo-mutants, cargo-kani, node with npm ci done, java, ael, and TLA2TOOLS_JAR or spec/tla/tla2tools.jar.
+# Needs: cargo (1.97+ with clippy, rustfmt), cargo-mutants, cargo-kani, node with npm ci done and the e2e Chromium (npx @e2e-dev/web install chromium), java, ael, and TLA2TOOLS_JAR or spec/tla/tla2tools.jar.
 # Runs every gate and exits 1 if any failed.
 # With CI_LOG_DIR set, writes each gate's output to $CI_LOG_DIR/<gate>.log
 # and one "<gate><TAB><exit code><TAB><seconds>" line per gate to $CI_LOG_DIR/status.tsv.
@@ -32,7 +32,7 @@ step() {
 in_api() { cd api && "$@"; }
 no_comments() {
   (in_api cargo run -q --locked -p plan-trip-lint -- .) &&
-    npx --no-install oxlint -c lint/no-comments.oxlintrc.json src vite.config.ts oxlint.config.ts lint scripts/pr-evidence spec/tla
+    npx --no-install oxlint -c lint/no-comments.oxlintrc.json src vite.config.ts oxlint.config.ts lint scripts/pr-evidence spec/tla tests e2e.config.ts
 }
 
 step no-comments no_comments
@@ -43,6 +43,7 @@ step mutants     in_api cargo mutants --no-shuffle --in-place
 step kani        in_api cargo kani -p plan-trip-domain --output-format terse
 step tla         spec/tla/check.sh "${TLA2TOOLS_JAR:-spec/tla/tla2tools.jar}"
 step spec        scripts/check-spec.sh
+step e2e         npx --no-install e2e run
 step ael         ael check --strict
 
 exit "$failed"

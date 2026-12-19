@@ -33,5 +33,7 @@ jobs:
           echo "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88  $TLA2TOOLS_JAR" | sha256sum -c -
       - name: Node dependencies
         run: npm ci
+      - name: e2e Chromium
+        run: npx @e2e-dev/web install chromium --with-deps
       - name: Gates
         run: scripts/ci.sh
