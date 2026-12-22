@@ -126,6 +126,16 @@ ael.Component("lint") {
     statement = "Checks that sources follow no_comments: a Rust binary built on the Rust lexer, and an oxlint rule for TypeScript."
 }
 
+ael.Component("e2e_tests") {
+    title = "End-to-end tests"
+    statement = "e2e drives the web app in Chromium through the user flows in tests/*.e2e.ts; e2e.config.ts starts the Vite dev server for the run."
+}
+
+ael.Component("pr_evidence") {
+    title = "PR verification evidence"
+    statement = "scripts/pr-evidence runs every CI gate, draws TLA+ state charts with labels from spec/tla/*.view.ts, and drives the web app with Playwright, then writes the results into the PR body."
+}
+
 # ---------------------------------------------------------------- assumptions
 
 ael.Assumption("jev_choice_limit") {
@@ -289,6 +299,17 @@ impl.Bind(ref.component("lint")) {
     owns = [
         impl.glob("api/lint/**", "Rust comment checker.")
         impl.glob("lint/**", "oxlint comment rule and its config.")
+    ]
+}
+
+impl.Bind(ref.component("e2e_tests")) {
+    owns = [impl.glob("e2e.config.ts", "e2e targets and the dev server command.")]
+}
+
+impl.Bind(ref.component("pr_evidence")) {
+    owns = [
+        impl.glob("scripts/pr-evidence/**", "Evidence collector and the runtime steps it runs.")
+        impl.glob("spec/tla/*.view.ts", "Plain-language labels for state charts.")
     ]
 }
 

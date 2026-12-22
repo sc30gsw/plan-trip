@@ -54,9 +54,13 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 仕様書（正本） | [`docs/spec.md`](docs/spec.md)。`scripts/check-spec.sh` が検査との対応を確かめる。 |
 | 振る舞いとプロパティの実行可能仕様 | [`api/domain/src/spec.rs`](api/domain/src/spec.rs) |
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
+| e2e テスト | [`tests/*.e2e.ts`](tests)。[`e2e.config.ts`](e2e.config.ts) が Vite を起動する。`npm run test:e2e` で実行する。書く前に [`.agents/skills/e2e/SKILL.md`](.agents/skills/e2e/SKILL.md) を読む。 |
+| 実装の形式検証（Kani） | [`api/domain/src/proofs.rs`](api/domain/src/proofs.rs)。`cargo kani -p plan-trip-domain` で検査する。 |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | コメント禁止の検査 | Rust は [`api/lint`](api/lint)、TypeScript は [`lint/no-comments.js`](lint/no-comments.js)。`// @ael-label` だけを許す。 |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
+| PR の検証結果 | [`scripts/pr-evidence/main.mjs`](scripts/pr-evidence/main.mjs) が生成し、PR 本文の `## Verification` に書く。画像と動画は `pr-evidence` ブランチに置く。手順は [`.claude/skills/pr-evidence/SKILL.md`](.claude/skills/pr-evidence/SKILL.md)。 |
+| 状態遷移図の設定 | `spec/tla/*.chart.cfg`（図用の小さい範囲）と `spec/tla/*.view.ts`（表示ラベル） |
 
 ## フロントエンド（Solid 2）
 
