@@ -32,7 +32,7 @@ step() {
 in_api() { cd api && "$@"; }
 no_comments() {
   (in_api cargo run -q --locked -p plan-trip-lint -- .) &&
-    npx --no-install oxlint -c lint/no-comments.oxlintrc.json src vite.config.ts oxlint.config.ts lint scripts/pr-evidence spec/tla tests e2e.config.ts
+    npx --no-install oxlint -c lint/no-comments.oxlintrc.json --ignore-pattern 'src/api/**' src vite.config.ts oxlint.config.ts lint scripts/pr-evidence spec/tla tests e2e.config.ts
 }
 
 step no-comments no_comments
@@ -42,6 +42,7 @@ step tests       in_api cargo test --locked
 step mutants     in_api cargo mutants --no-shuffle --in-place
 step kani        in_api cargo kani -p plan-trip-domain --output-format terse
 step tla         spec/tla/check.sh "${TLA2TOOLS_JAR:-spec/tla/tla2tools.jar}"
+step api         scripts/gen-api.sh --check
 step spec        scripts/check-spec.sh
 step e2e         npx --no-install e2e run
 step ael         ael check --strict

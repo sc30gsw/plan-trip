@@ -1,0 +1,311 @@
+openapi: 3.1.0
+info:
+  title: plan-trip
+  description: REST API for planning trips with shared, versioned itineraries.
+  license:
+    name: MIT
+    identifier: MIT
+  version: 0.0.0
+paths:
+  /trips:
+    post:
+      operationId: create_trip
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewTrip'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+  /trips/{trip_id}:
+    get:
+      operationId: get_trip
+      parameters:
+      - name: trip_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripWithItems'
+        '404': {}
+  /trips/{trip_id}/items:
+    post:
+      operationId: add_item
+      parameters:
+      - name: trip_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewItem'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemBody'
+        '404': {}
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+  /trips/{trip_id}/items/{item_id}:
+    put:
+      operationId: update_item
+      parameters:
+      - name: trip_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: item_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemUpdate'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemBody'
+        '404': {}
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictBody'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+components:
+  schemas:
+    ConflictBody:
+      type: object
+      required:
+      - current_version
+      properties:
+        current_version:
+          type: integer
+          format: int64
+          minimum: 0
+    ErrorBody:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorCode'
+    ErrorCode:
+      type: string
+      enum:
+      - invalid_body
+      - invalid_date
+      - invalid_datetime
+      - invalid_place_id
+      - invalid_length
+      - empty_title
+      - date_out_of_range
+      - empty_slot
+      - slot_out_of_trip
+    ItemBody:
+      type: object
+      required:
+      - id
+      - starts_at
+      - ends_at
+      - kind
+      - title
+      - version
+      properties:
+        ends_at:
+          type: string
+          example: 2026-12-24T10:30:00
+        id:
+          type: integer
+          format: int64
+          minimum: 0
+        kind:
+          $ref: '#/components/schemas/Kind'
+        place_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+        starts_at:
+          type: string
+          example: 2026-12-24T09:00:00
+        title:
+          type: string
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    ItemUpdate:
+      allOf:
+      - $ref: '#/components/schemas/NewItem'
+      - type: object
+        required:
+        - version
+        properties:
+          version:
+            type: integer
+            format: int64
+            minimum: 0
+    Kind:
+      oneOf:
+      - type: object
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            enum:
+            - activity
+      - type: object
+        required:
+        - mode
+        - type
+        properties:
+          mode:
+            $ref: '#/components/schemas/Mode'
+          type:
+            type: string
+            enum:
+            - transport
+      - type: object
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            enum:
+            - lodging
+      - type: object
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            enum:
+            - note
+    Mode:
+      type: string
+      enum:
+      - walk
+      - train
+      - bus
+      - car
+      - flight
+      - ferry
+    NewItem:
+      type: object
+      required:
+      - starts_at
+      - ends_at
+      - kind
+      - title
+      properties:
+        ends_at:
+          type: string
+          example: 2026-12-24T10:30:00
+        kind:
+          $ref: '#/components/schemas/Kind'
+        place_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        starts_at:
+          type: string
+          example: 2026-12-24T09:00:00
+        title:
+          type: string
+    NewTrip:
+      type: object
+      required:
+      - title
+      - start_date
+      - days
+      properties:
+        days:
+          type: integer
+          format: int64
+        start_date:
+          type: string
+          format: date
+          example: 2026-12-24
+        title:
+          type: string
+    TripBody:
+      type: object
+      required:
+      - id
+      - title
+      - start_date
+      - days
+      - version
+      properties:
+        days:
+          type: integer
+          format: int32
+          minimum: 0
+        id:
+          type: integer
+          format: int64
+          minimum: 0
+        start_date:
+          type: string
+          format: date
+          example: 2026-12-24
+        title:
+          type: string
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+    TripWithItems:
+      allOf:
+      - $ref: '#/components/schemas/TripBody'
+      - type: object
+        required:
+        - items
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/ItemBody'

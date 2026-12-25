@@ -56,6 +56,7 @@ Gherkin の `.feature` ファイルは使わない。仕様とテストの間に
 | 形式検証のモデル | [`spec/tla/OptimisticLock.tla`](spec/tla/OptimisticLock.tla) |
 | e2e テスト | [`tests/*.e2e.ts`](tests)。[`e2e.config.ts`](e2e.config.ts) が Vite を起動する。`npm run test:e2e` で実行する。書く前に [`.agents/skills/e2e/SKILL.md`](.agents/skills/e2e/SKILL.md) を読む。 |
 | 実装の形式検証（Kani） | [`api/domain/src/proofs.rs`](api/domain/src/proofs.rs)。`cargo kani -p plan-trip-domain` で検査する。 |
+| API 型（OpenAPI） | 正は Rust の Axum ルートと `ToSchema` 型。[`scripts/gen-api.sh`](scripts/gen-api.sh) が [`api/openapi.yml`](api/openapi.yml) を書き出し、`@hey-api/openapi-ts` で [`src/api`](src/api) に型とクライアントを生成する。どちらも手で編集しない。API を変えたらこのスクリプトを実行してコミットする。古いままだと `cargo test` と CI の `api` ゲートが落ちる。 |
 | AEL | [`.ael/system.k`](.ael/system.k) |
 | コメント禁止の検査 | Rust は [`api/lint`](api/lint)、TypeScript は [`lint/no-comments.js`](lint/no-comments.js)。`// @ael-label` だけを許す。 |
 | CI のゲート全体 | [`scripts/ci.sh`](scripts/ci.sh)。CI とローカルで同じコマンドを実行する。 |
