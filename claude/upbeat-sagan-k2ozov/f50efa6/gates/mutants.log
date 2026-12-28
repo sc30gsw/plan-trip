@@ -1,0 +1,4 @@
+Found 143 mutants to test
+ok       Unmutated baseline in 0s build + 0s test
+ INFO Auto-set test timeout to 20s
+143 mutants tested in 5m: 91 caught, 52 unviable

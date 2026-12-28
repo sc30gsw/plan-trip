@@ -1,0 +1,18 @@
+
+ RUN  e2e v0.26.1 /home/user/plan-trip
+      run 01a2bd2a-b8a6-7f05-ad89-aac0a62c9a55 · targets: web
+
+ ✓ target "web" command at http://127.0.0.1:40745/ ready 1.95s
+   ✓ |web| tests/example.e2e.ts > app opens 1.28s
+ ✓ |web| tests/example.e2e.ts (1 test) 1.28s
+   ✓ |web| tests/recommendation.e2e.ts > recommendation favorites > saves the second card shown as a favorite 1.47s
+   ✓ |web| tests/recommendation.e2e.ts > recommendation favorites > removes the second card shown from favorites 630ms
+ ✓ |web| tests/recommendation.e2e.ts (2 tests) 2.10s
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  15:00:23
+   Duration  4.48s (startup 1.95s)
+Screenshots  .e2e/results/recommendation-favorites-saves-the-second-card-1aba11e84ed96578/attempt-1/screenshots/001-end.png
+             .e2e/results/recommendation-favorites-removes-the-second-a1cdd76ef2e1ea25/attempt-1/screenshots/001-end.png
+
