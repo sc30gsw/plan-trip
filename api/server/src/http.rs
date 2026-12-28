@@ -12,20 +12,33 @@ use plan_trip_domain::{
     Version,
 };
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{OpenApi, ToSchema};
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use plan_trip_store::{Store, StoreError, Stored, Update};
 
-pub fn router(store: Store) -> Router {
-    let (router, api) = OpenApiRouter::new()
+#[derive(OpenApi)]
+#[openapi(info(
+    title = "plan-trip",
+    description = "REST API for planning trips with shared, versioned itineraries."
+))]
+struct ApiDoc;
+
+fn routes() -> OpenApiRouter<Store> {
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(create_trip))
         .routes(routes!(get_trip))
         .routes(routes!(add_item))
         .routes(routes!(update_item))
-        .with_state(store)
-        .split_for_parts();
+}
+
+pub fn openapi() -> utoipa::openapi::OpenApi {
+    routes().split_for_parts().1
+}
+
+pub fn router(store: Store) -> Router {
+    let (router, api) = routes().with_state(store).split_for_parts();
     let api = Json(api);
     router.route(
         "/openapi.json",
